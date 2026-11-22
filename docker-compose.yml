@@ -1,0 +1,110 @@
+version: '3.8'
+
+# ============================================================
+#  SQE Final Project — Dolibarr Stock Management
+#  Group: 24i-3029 & 24i-3073
+# ============================================================
+
+services:
+
+  # ── Dolibarr Database (MariaDB) ──────────────────────────
+  dolibarr_db:
+    image: mariadb:10.11
+    container_name: sqe_dolibarr_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: dolibarr
+      MYSQL_USER: dolibarr
+      MYSQL_PASSWORD: dolibarr123
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - dolibarr_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  # ── Dolibarr Web Application ─────────────────────────────
+  dolibarr_web:
+    image: dolibarr/dolibarr:20.0.0
+    container_name: sqe_dolibarr_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - DOLI_DB_HOST=dolibarr_db
+      - DOLI_DB_USER=dolibarr
+      - DOLI_DB_PASSWORD=dolibarr123
+      - DOLI_DB_NAME=dolibarr
+      - DOLI_DB_PREFIX=llx_
+      - DOLI_ADMIN_LOGIN=admin
+      - DOLI_ADMIN_PASSWORD=Admin@12345
+      - DOLI_URL_ROOT=http://localhost:8080
+      - DOLI_INIT_DEMO=0
+      - DOLI_MODULES=modProduct,modStock
+    volumes:
+      - dolibarr_docs:/var/www/documents
+    depends_on:
+      dolibarr_db:
+        condition: service_healthy
+    networks:
+      - dolibarr_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/index.php"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ── SonarQube (Static Analysis) ──────────────────────────
+  sonarqube:
+    image: sonarqube:community
+    container_name: sqe_sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      - SONAR_JDBC_URL=jdbc:postgresql://sonarqube_db:5432/sonar
+      - SONAR_JDBC_USERNAME=sonar
+      - SONAR_JDBC_PASSWORD=sonar
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_logs:/opt/sonarqube/logs
+      - sonar_extensions:/opt/sonarqube/extensions
+    depends_on:
+      - sonarqube_db
+    networks:
+      - dolibarr_net
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  # ── SonarQube Database (PostgreSQL) ──────────────────────
+  sonarqube_db:
+    image: postgres:15
+    container_name: sqe_sonar_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    volumes:
+      - sonar_pg_data:/var/lib/postgresql/data
+    networks:
+      - dolibarr_net
+
+networks:
+  dolibarr_net:
+    driver: bridge
+
+volumes:
+  db_data:
+  dolibarr_docs:
+  sonar_data:
+  sonar_logs:
+  sonar_extensions:
+  sonar_pg_data:

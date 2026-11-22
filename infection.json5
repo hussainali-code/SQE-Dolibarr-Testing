@@ -1,0 +1,23 @@
+{
+    "source": {
+        "directories": [
+            "dolibarr-src/htdocs/product/stock/class"
+        ],
+        "excludes": []
+    },
+    "logs": {
+        "text": "build/logs/infection.txt",
+        "html": "build/logs/infection.html",
+        "json": "build/logs/infection.json",
+        "summary-json": "build/logs/infection-summary.json"
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    "minMsi": 80,
+    "minCoveredMsi": 90,
+    "mutators": {
+        "@default": true
+    },
+    "threads": 4
+}

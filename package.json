@@ -1,0 +1,12 @@
+{
+  "name": "sqe-dolibarr-api-tests",
+  "version": "1.0.0",
+  "description": "API tests for Dolibarr Stock Management — SE3002 SQE Project",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/team/api/stock.test.js",
+    "test:verbose": "node --test --reporter=spec tests/team/api/stock.test.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

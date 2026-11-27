@@ -1,0 +1,39 @@
+# Traceability Matrix
+
+Test ids: **AT** = API/integration (M2, `tests/team/api`), **AT-GEN** = generated EP/BVA cases (`test_generated_inputs.py`), **UT** = unit (M1, `tests/team/unit`), **E2E** = Playwright use-case tests (M2, `tests/team/e2e`).
+Status: ✅ pass · ❌ fails → defect logged (test is `xfail(strict)` until fixed) · ⏳ not yet written.
+
+## Requirements → tests
+
+| FR | Requirement (short) | API / integration | Unit (M1) | E2E | Status | Defect |
+|---|---|---|---|---|---|---|
+| FR-1 | Accept valid receipt, return id | AT-01, AT-GEN qty valid-positive / BVA 1, 999998, 999999 | ⏳ | ⏳ UC1 | ✅ | |
+| FR-2 | Stock + exactly qty after receipt | AT-01, AT-07, read-back in every AT-GEN case | ⏳ | ⏳ UC1 | ✅ | |
+| FR-3 | Movement logged with product, wh, qty, type, label, date, author | AT-02, AT-03 | ⏳ | ⏳ | ✅ | |
+| FR-4 | Reject qty 0 / bad ids / bad types; stock unchanged | AT-09, AT-GEN invalid-* (product_id, warehouse_id, qty, type, movementlabel) | ⏳ | ⏳ UC1 alt | ❌ | D-03, D-04, D-05 |
+| FR-5 | Accept dispatch ≤ stock, − exactly qty | AT-03, AT-05 balance-1/balance, AT-06 R2, AT-07 | ⏳ | ⏳ UC2 | ✅ | |
+| FR-6 | Reject dispatch > stock (also at 0), stock unchanged | AT-04, AT-05 balance+1, AT-06 R3, AT-07 disallowed ×3 | ⏳ | ⏳ UC2 exc | ❌ | D-01 |
+| FR-7 | Rejection message says stock is not enough | AT-04 (message), AT-04b (status) | – | ⏳ UC2 exc | ❌ (status) | D-03 |
+| FR-8 | Auth + rights 1004/1005 | AT-20 … AT-26 | ⏳ | ⏳ access matrix | ❌ | D-02 |
+| FR-9 | One request = one record, repeats not merged/lost | AT-08, history count check in every AT-GEN movement case | – | – | ✅ | |
+
+**Requirements coverage (API level):** 9 / 9 FRs have at least one executed test = **100 %**. FRs fully passing: 5 / 9 (FR-1, 2, 3, 5, 9).
+
+## Business rules → technique → tests
+
+| BR | Technique | Tests |
+|---|---|---|
+| BR-1 qty ≠ 0, \|qty\| ≤ 999 999 | EP + 3-point BVA (−1 000 000 / −999 999 / −999 998, −1 / 0 / 1, 999 998 / 999 999 / 1 000 000) | AT-GEN `createStockMovement.qty.*` |
+| BR-2 reject if C1 ∧ C2 ∧ ¬C3 | Decision table R1–R5 + BVA at the balance (balance−1 / balance / balance+1) | AT-06 (5 rows), AT-05 (3 cases) |
+| BR-3 EMPTY / IN_STOCK, no NEGATIVE | State transition: all allowed transitions + one disallowed from each state | AT-07 (4 tests) |
+| BR-4 rights 1004 / 1005 | Access matrix, allowed + denied per role | AT-20 … AT-26 |
+
+## Inputs → EP / BVA (generated)
+
+| Endpoint | Inputs covered | EP classes | BVA points |
+|---|---|---|---|
+| `POST /stockmovements` | product_id, warehouse_id, qty, type, movementlabel | valid, below-min, above-max, excluded 0, fractional, wrong type, not existing, missing, not in enum, too long | min / max / excluded value / maxLength, 3 points each |
+| `GET /stockmovements` | limit, page, sortorder | valid, below-min, above-max, fractional, wrong type, not in enum | min / max |
+| `GET /products/{id}` | id, includestockdata | valid, below-min, fractional, wrong type, not existing, not in enum | min / enum range |
+
+Total generated: 89 input cases + 3 business-rule boundary cases (counted once each).

@@ -1,0 +1,14 @@
+{
+  "name": "sqe-dolibarr-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright use-case, keyboard, access-matrix and axe-core tests (Member 2 - 24i-3073)",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report ../../../build/playwright-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.48.0"
+  }
+}

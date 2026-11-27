@@ -1,6 +1,6 @@
 # Test Plan — Dolibarr 20.0.0 Stock Module
 
-**Group:** 24i-3029 (M1) · 24i-3073 (M2) · Section A
+**Group:** 24i-3029 (M1) · 24i-3073 (M2) · Section B
 **Version:** 1.0 (keep the change log at the bottom updated)
 **Test basis:** [test-basis.md](test-basis.md) · **Risks:** [risk-register.md](../risk-register/risk-register.md) · **Traceability:** [traceability.md](traceability.md)
 

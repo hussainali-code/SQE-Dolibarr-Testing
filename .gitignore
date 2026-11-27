@@ -29,3 +29,6 @@ dolibarr-src/
 # Python
 __pycache__/
 .pytest_cache/
+
+# Playwright scratch output (the HTML report goes to build/playwright-report)
+tests/team/e2e/test-results/

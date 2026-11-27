@@ -72,6 +72,13 @@ composer mutate                   # Infection, MSI gate 90 % -> build/logs/infec
 pip install -r tests/team/api/requirements.txt
 python tests/team/data-generator/generator.py   # OpenAPI spec -> EP classes + 3-point BVA
 python -m pytest                                # report: build/logs/api-junit.xml
+
+# --- Member 2: Playwright E2E — use cases, keyboard, access matrix, axe-core
+cd tests/team/e2e && npm install && npx playwright install chromium
+npx playwright test                       # "before": AXE-01 fails on purpose (critical label issue D-07)
+bash ../accessibility/a11y-fix.sh apply   # fix the Correct stock form
+AXE_LABEL=after npx playwright test       # "after": all pass
+npx playwright show-report ../../../build/playwright-report
 ```
 
 ## 5. Results so far (Member 1)
@@ -82,7 +89,7 @@ python -m pytest                                # report: build/logs/api-junit.x
 | Statement coverage — 5 business-rule methods | 100 % | **100 %** (346/346) |
 | Branch coverage — 5 business-rule methods | 100 % | **100 %** (259/259) |
 | Mutation score (MSI) | ≥ 90 % | **92.3 %** (684/742, 57 equivalent documented) |
-| Defects found by unit tests | — | D-01 (also found by API tests), D-02 pinned, D-03, **D-07**, **D-08** (see defect log) |
+| Defects found by unit tests | — | D-01 (also found by API tests), D-02 pinned, D-03, **D-09**, **D-10** (see defect log) |
 
 Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 [mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
@@ -103,7 +110,7 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 ## 7. Repository layout
 
 ```
-.github/workflows/ci.yml          CI quality gate (unit+coverage, mutation, SonarQube, API tests; E2E to come)
+.github/workflows/ci.yml          CI quality gate (unit+coverage, mutation, SonarQube, API tests, Playwright E2E)
 scripts/                          get-dolibarr-src.sh, start/stop/reset, setup(.sh/-dolibarr.php), seed
 tests/team/unit/                  PHPUnit tests, bootstrap, ScriptedDB test double, coverage gate
 tests/team/mutation/              4 custom Infection operators + config generator

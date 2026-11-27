@@ -45,7 +45,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
   section letter (repo says **B**).
 - 🟡 (M2 draft) `docs/risk-register/risk-register.md` — R01–R10 product, P01–P04 project. **Both:** review scores.
 - 🟡 `docs/test-plan/traceability.md` — API column (M2) ✅, Unit column (M1) ✅, E2E column ⏳.
-- 🟡 `docs/defects/defect-log.md` — D-01…D-06 (M2), D-07, D-08 (M1). 👤 file GitHub issues, RCA for ≥ 2 majors, Pareto.
+- 🟡 `docs/defects/defect-log.md` — D-01…D-06 (M2), D-09, D-10 (M1). 👤 file GitHub issues, RCA for ≥ 2 majors, Pareto.
 - ⬜ Weekly reports `docs/weekly-reports/week-N.md` — progress vs plan, control actions, GQM (defect density,
   requirements coverage, reopen rate).
 - ⚠️ **Team decision needed:** the team basis uses the brief's ERPNext example data (keyboards, 10 / 4 / 7). The brief
@@ -57,11 +57,11 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
 - ✅ Harness: real Dolibarr classes + `ScriptedDB` (no DB) — `tests/team/unit/`.
 - ✅ 150 tests: EP, 3-point BVA, decision tables, state transitions, **MCC (8) + MC/DC pairs** for BR-2.
 - ✅ **100 % statement and 100 % branch** coverage (Xdebug) of `_create`, `livraison`, `reception`, `correct_stock`, `post`.
-- ✅ Defects D-01, D-07, D-08, D-03 found — drafts in `docs/defects/defects-found-by-unit-tests.md`.
+- ✅ Defects D-01, D-09, D-10, D-03 found — drafts in `docs/defects/defects-found-by-unit-tests.md`.
 - ✅ CC worksheet for `StockMovements::post()` (V(G) = 12) — `docs/static-analysis/cyclomatic-complexity.md`.
 - 👤 Run SonarQube yourself, fill `docs/static-analysis/sonarqube-report.md`, screenshots.
 - 👤 Redraw the CFG by hand, compare with Sonar's value.
-- 👤 Reproduce D-01 and D-08 in the running app (UI / API), screenshot, **file GitHub issues** (severity, priority, status, triage).
+- 👤 Reproduce D-01 and D-10 in the running app (UI / API), screenshot, **file GitHub issues** (severity, priority, status, triage).
 
 ## Phase 3 — M1: mutation + CI (✅ code done, 👤 evidence)
 
@@ -81,7 +81,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
 - API tests (pytest + requests or node:test): EP/BVA on **every** input with **one invalid value per test**, rule
   rejections (BR-1, BR-4), repeated identical request (document: Dolibarr creates duplicates — no idempotency key),
   **read-back** of the shared record (`GET /products/{id}` stock / `GET /stockmovements`) after success **and** after rejection,
-  D-01 scenario as an API test (expected behaviour), endpoint weaknesses (D-03 503, no idempotency, swapped dates D-08).
+  D-01 scenario as an API test (expected behaviour), endpoint weaknesses (D-03 503, no idempotency, swapped dates D-10).
 - ✅ `api-tests` job in `ci.yml`, part of `quality-gate.needs`.
 
 ## Phase 5 — Use cases + Playwright (M1: UC-03, UC-04 · M2: UC-01, UC-02) ⬜
@@ -121,7 +121,7 @@ movement list `product/stock/movement_list.php`.
 
 ## Phase 9 — Defects, reports, submission (both) ⬜
 
-- GitHub Issues for every defect; RCA (5 Whys + fishbone) for ≥ 2 major ones (D-01 done in draft; D-08 next); Pareto by category.
+- GitHub Issues for every defect; RCA (5 Whys + fishbone) for ≥ 2 major ones (D-01 done in draft; D-10 next); Pareto by category.
 - Test completion report: tested / not tested, deviations, open defects, residual risk per risk, **release or hold** with
   actual vs target for the 3 release criteria.
 - PDF report (scope, risk register, traceability, results per activity, area ownership, AI-use record, evidence links, per-finding root cause/severity/risk/fix)

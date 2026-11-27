@@ -8,8 +8,7 @@
 #  inside a pipe (e.g. `infection ... | tee log`) still fails the step.
 #
 #  Owner of this file: 24i-3029 (Member 1 — static analysis, white-box, mutation, CI)
-#  `api-tests` job by Member 2 (24i-3073). Member 2 adds `e2e-tests` (Playwright)
-#  once the use-case tests exist and lists it in quality-gate.needs.
+#  `api-tests` and `e2e-tests` jobs by Member 2 (24i-3073).
 # ============================================================================
 name: SQE CI quality gate
 
@@ -183,12 +182,71 @@ jobs:
           path: build/logs/api-junit.xml
 
   # -------------------------------------------------------------------------
+  # 5. Playwright E2E — use cases, keyboard, access matrix, axe (Member 2 — 24i-3073)
+  # -------------------------------------------------------------------------
+  e2e-tests:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Start Dolibarr + MariaDB
+        run: docker compose up -d dolibarr_db dolibarr_web
+
+      - name: Wait for Dolibarr install to finish
+        run: |
+          for i in $(seq 1 60); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs dolibarr_web
+          exit 1
+
+      - name: Configure Dolibarr and seed test data
+        run: |
+          cp .env.example .env
+          bash scripts/setup.sh
+          bash scripts/seed.sh < /dev/null
+
+      - name: Install Playwright + axe-core
+        working-directory: tests/team/e2e
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Apply accessibility fix AXE-F1 (labels on Correct stock form)
+        run: bash tests/team/accessibility/a11y-fix.sh apply
+
+      - name: Run Playwright tests (gate EC-6 = 0 critical axe violations)
+        working-directory: tests/team/e2e
+        env:
+          AXE_LABEL: after
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            build/playwright-report/
+            build/logs/e2e-junit.xml
+            build/logs/access-matrix.json
+            build/logs/axe-*.json
+
+  # -------------------------------------------------------------------------
   # GATE — single required check for branch protection
   # -------------------------------------------------------------------------
   quality-gate:
     name: quality-gate
     runs-on: ubuntu-latest
-    needs: [unit-tests, mutation, sonarqube, api-tests]
+    needs: [unit-tests, mutation, sonarqube, api-tests, e2e-tests]
     if: always()
     steps:
       - name: All upstream jobs must have succeeded
@@ -197,7 +255,8 @@ jobs:
           echo "mutation   : ${{ needs.mutation.result }}"
           echo "sonarqube  : ${{ needs.sonarqube.result }}"
           echo "api-tests  : ${{ needs.api-tests.result }}"
-          for r in "${{ needs.unit-tests.result }}" "${{ needs.mutation.result }}" "${{ needs.sonarqube.result }}" "${{ needs.api-tests.result }}"; do
+          echo "e2e-tests  : ${{ needs.e2e-tests.result }}"
+          for r in "${{ needs.unit-tests.result }}" "${{ needs.mutation.result }}" "${{ needs.sonarqube.result }}" "${{ needs.api-tests.result }}" "${{ needs.e2e-tests.result }}"; do
             if [ "$r" != "success" ]; then
               echo "::error::Quality gate FAILED — merge and deployment blocked"
               exit 1

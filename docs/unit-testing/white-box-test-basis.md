@@ -97,5 +97,5 @@ Team roles (created by `scripts/setup.sh`): **Stock Manager** = `admin`; **Wareh
 | A-1 | Negative stock is **disabled** in the test environment. | Dolibarr default (constant absent = 0); matches the example scenario of the brief. |
 | A-2 | Lot/serial module (`productbatch`) is **disabled** in the running test instance; lot branches are still unit-tested because they are part of the critical function. | Keeps E2E/API data simple; unit tests cover the code. |
 | A-3 | NONE → NEGATIVE should be refused when negative stock is disabled. | The option label "allow negative stock" says stock must not go below 0; the code comment at :418 "Check if stock is enough when qty is < 0" states the intent. The observed behaviour violates it → D-01. |
-| A-4 | The API docblock is the specification of `POST /stockmovements` (`dlc` = eat-by, `dluo` = sell-by). | It is the published contract shown in the API explorer → D-08 when code differs. |
+| A-4 | The API docblock is the specification of `POST /stockmovements` (`dlc` = eat-by, `dluo` = sell-by). | It is the published contract shown in the API explorer → D-10 when code differs. |
 | A-5 | A client error (qty 0) should be HTTP 4xx, not 503. | RFC 9110: 503 means the server is temporarily unable to handle the request → endpoint weakness D-03. |

@@ -75,10 +75,10 @@ final class CorrectStockTest extends DolibarrTestCase
     }
 
     /**
-     * Observation D-07: a negative warehouse id passes the "if ($id_entrepot)" guard, _create() returns 0
+     * Observation D-09: a negative warehouse id passes the "if ($id_entrepot)" guard, _create() returns 0
      * (= nothing done) but correct_stock() treats 0 as success and returns 1.
      */
-    #[TestDox('UT-106 D-07: negative warehouse id -> _create() does nothing but correct_stock() reports success (1)')]
+    #[TestDox('UT-106 D-09: negative warehouse id -> _create() does nothing but correct_stock() reports success (1)')]
     public function testNegativeWarehouseReportedAsSuccess(): void
     {
         $p = $this->product();

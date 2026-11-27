@@ -1,7 +1,7 @@
 # Defects found by white-box testing (24i-3029)
 
 > The **team defect log** is [defect-log.md](defect-log.md) (IDs D-xx, Pareto categories, GitHub issue numbers).
-> D-01 and D-03 were found independently by the API tests (M2) and the unit tests (M1); D-07 and D-08 are new from the
+> D-01 and D-03 were found independently by the API tests (M2) and the unit tests (M1); D-09 and D-10 are new from the
 > unit tests and are added to the team log. Details and evidence for those two are below.
 
 > These are **drafts**. File each one as a GitHub Issue on
@@ -14,10 +14,10 @@
 | D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Open | see team log | # |
 | D-02 | API checks right 1002 instead of 1005 (unit evidence UT-172) | Major (team log) | P2 | Open | see team log | # |
 | D-03 | API returns 503 for client/business errors (unit evidence UT-112, UT-120) | Major (team log) | P2 | Open | see team log | # |
-| **D-07** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | # |
-| **D-08** | API `POST /stockmovements` stores eat-by and sell-by dates swapped | Major | P2 | Open | Defer (upstream) — fix PR candidate | # |
+| **D-09** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | # |
+| **D-10** | API `POST /stockmovements` stores eat-by and sell-by dates swapped | Major | P2 | Open | Defer (upstream) — fix PR candidate | # |
 
-Risk register links: D-01 → R01 · D-02 → R04 · D-03 → R05 · D-07 → R02 (UI says saved but stock unchanged) · D-08 → R03 (input stored incorrectly).
+Risk register links: D-01 → R01 · D-02 → R04 · D-03 → R05 · D-09 → R02 (UI says saved but stock unchanged) · D-10 → R03 (input stored incorrectly).
 
 ---
 
@@ -65,7 +65,7 @@ its assertion when the fix is applied (this is the "documented fix through a PR"
 
 ---
 
-## D-07 — `correct_stock()` returns success when nothing was recorded
+## D-09 — `correct_stock()` returns success when nothing was recorded
 
 `product.class.php:5729` (`if ($result >= 0)`) treats `_create() >= 0` as success, but `_create()` returns **0** when it did nothing
 (id ≤ 0, unknown product, hook replaced processing). Example: warehouse id −1 → returns 1, no movement (UT-106).
@@ -73,7 +73,7 @@ Impact: the UI can show "Record saved" while no stock changed. Fix: `if ($result
 
 ---
 
-## D-08 — API stores `dlc`/`dluo` swapped
+## D-10 — API stores `dlc`/`dluo` swapped
 
 Docblock (contract shown in the API explorer): `dlc` = **Eat-by** date, `dluo` = **Sell-by** date.
 Code (`api_stockmovements.class.php:195-196`): `$eatBy = … $dluo`, `$sellBy = … $dlc`.

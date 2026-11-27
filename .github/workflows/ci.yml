@@ -249,13 +249,63 @@ jobs:
           path: build/playwright-report/
 
   # ═══════════════════════════════════════════════════════
+  #  JOB 5: API & Integration Tests (Member 2)
+  #  Same scripts as on a laptop: reset-free start → setup → seed
+  # ═══════════════════════════════════════════════════════
+  api-tests:
+    name: API & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Start Dolibarr + MariaDB
+        run: docker compose up -d dolibarr_db dolibarr_web
+
+      - name: Wait for Dolibarr install to finish
+        run: |
+          for i in $(seq 1 60); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs dolibarr_web
+          exit 1
+
+      - name: Configure Dolibarr and seed test data
+        run: |
+          cp .env.example .env
+          bash scripts/setup.sh
+          bash scripts/seed.sh < /dev/null
+
+      - name: Regenerate test data from the OpenAPI spec
+        run: python tests/team/data-generator/generator.py
+
+      - name: Install test dependencies
+        run: pip install -r tests/team/api/requirements.txt
+
+      - name: Run API tests (EP/BVA, decision table, state transition, access control)
+        run: python -m pytest
+
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: build/logs/api-junit.xml
+
+  # ═══════════════════════════════════════════════════════
   #  QUALITY GATE — Block PR if any job fails
   #  No escape hatches (no continue-on-error, no || true)
   # ═══════════════════════════════════════════════════════
   quality-gate:
     name: Quality Gate
     runs-on: ubuntu-latest
-    needs: [unit-tests, mutation-tests, sonarqube, e2e-tests]
+    needs: [unit-tests, mutation-tests, sonarqube, e2e-tests, api-tests]
     if: always()
     steps:
       - name: Evaluate all pipeline gates
@@ -264,12 +314,14 @@ jobs:
           echo "Mutation Tests:  ${{ needs.mutation-tests.result }}"
           echo "SonarQube:       ${{ needs.sonarqube.result }}"
           echo "E2E Tests:       ${{ needs.e2e-tests.result }}"
+          echo "API Tests:       ${{ needs.api-tests.result }}"
 
           FAILED=0
           [ "${{ needs.unit-tests.result }}"     != "success" ] && FAILED=1 && echo "❌ Unit tests FAILED"
           [ "${{ needs.mutation-tests.result }}"  != "success" ] && FAILED=1 && echo "❌ Mutation testing FAILED"
           [ "${{ needs.sonarqube.result }}"       != "success" ] && FAILED=1 && echo "❌ SonarQube FAILED"
           [ "${{ needs.e2e-tests.result }}"       != "success" ] && FAILED=1 && echo "❌ E2E tests FAILED"
+          [ "${{ needs.api-tests.result }}"       != "success" ] && FAILED=1 && echo "❌ API tests FAILED"
 
           if [ "$FAILED" = "1" ]; then
             echo ""

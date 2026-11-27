@@ -26,3 +26,6 @@ dolibarr-src/
 
 # PHPUnit cache
 .phpunit.result.cache
+# Python
+__pycache__/
+.pytest_cache/

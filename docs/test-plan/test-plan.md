@@ -1,0 +1,118 @@
+# Test Plan — Dolibarr 20.0.0 Stock Module
+
+**Group:** 24i-3029 (M1) · 24i-3073 (M2) · Section A
+**Version:** 1.0 (keep the change log at the bottom updated)
+**Test basis:** [test-basis.md](test-basis.md) · **Risks:** [risk-register.md](../risk-register/risk-register.md) · **Traceability:** [traceability.md](traceability.md)
+
+## 1. Scope
+
+**In scope**
+- WF1 Receive stock and WF2 Dispatch stock in the Products & Stocks module (UI + REST API `stockmovements`, `products`, `warehouses`).
+- Business rules BR-1 … BR-4 and requirements FR-1 … FR-9.
+- Server-side business logic in `htdocs/product/stock/class/` (unit, mutation, static analysis).
+- Usability/accessibility of the *Correct stock* screen, security of the two workflows, performance of `POST /stockmovements`.
+
+**Out of scope** — other Dolibarr modules, lots/serial numbers (`productbatch` module disabled), multi-company, stock transfers between two warehouses, upstream Dolibarr tests (earn no marks), active security attacks.
+
+## 2. Approach by risk level
+
+Risk score = likelihood × impact (see risk register). The score decides technique and depth:
+
+| Risk level | Score | Techniques | Depth |
+|---|---|---|---|
+| High | ≥ 12 | Unit (statement + branch, MCC, MC/DC) + mutation + API with EP/BVA/decision table/state transition + E2E | Every condition combination, every boundary, read-back of the shared record after success and rejection |
+| Medium | 6 – 11 | API EP/BVA + E2E happy path and main alternatives | Each partition once, each boundary 3-point |
+| Low | ≤ 5 | Automated scan (axe, Lighthouse, ZAP passive) | One pass, issues triaged |
+
+## 3. Roles and ownership
+
+| Area | Owner |
+|---|---|
+| Static analysis (SonarQube), white-box unit tests, mutation testing, CI quality gate | M1 — 24i-3029 |
+| OpenAPI spec, test-data generator, API & integration tests | M2 — 24i-3073 |
+| Use cases + Playwright E2E, accessibility, security, performance & recovery | M2 — 24i-3073 |
+| Test plan, risk register, traceability, defects, weekly reports, completion report | Both |
+
+## 4. Environment
+
+| Component | Version |
+|---|---|
+| Dolibarr | 20.0.0 (`dolibarr/dolibarr:20.0.0`, PHP 8.2.7, Apache 2.4.59) |
+| Database | MariaDB 10.11 |
+| Static analysis | SonarQube Community (Docker) |
+| API tests | Python 3 + pytest + requests |
+| E2E | Playwright (Chromium) + @axe-core/playwright, Lighthouse |
+| Performance | Grafana k6 OSS |
+| Security | OWASP ZAP (passive), dependency audit |
+| CI | GitHub Actions |
+
+Start / configure / seed / reset: `scripts/start.sh` → `scripts/setup.sh` → `scripts/seed.sh`; reset with `scripts/reset.sh`.
+
+## 5. Test data
+
+Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **KBD-001** (type product, zero stock). `scripts/setup.sh` creates the users `admin` (Stock Manager) and `operator` (Warehouse Clerk). API tests create their own extra product/warehouse per test where they need a known starting balance, so tests do not depend on run order. API input values come from `tests/team/data-generator/generated-test-cases.json` produced by the generator from the OpenAPI spec.
+
+## 6. Schedule
+
+| Week | Dates (2026) | M1 | M2 | Both |
+|---|---|---|---|---|
+| 1 | 22 – 28 Nov | Repo + Docker setup, SonarQube scan, CC by hand | Reproducible setup/seed, OpenAPI spec, generator, API tests | Test plan, risk register, traceability |
+| 2 | 29 Nov – 5 Dec | Unit tests to 100 %, Infection, 15 mutants | Use cases + Playwright E2E, axe/Lighthouse, ZAP, k6, recovery | Defects in GitHub Issues, weekly reports |
+| 3 | 6 – 12 Dec | CI gate, blocked PR, documented fix PR | Accessibility fix before/after, findings write-up | RCA, Pareto, completion report, final PDF |
+
+## 7. Entry criteria
+
+1. `docker compose ps` shows `sqe_dolibarr_db` healthy and `sqe_dolibarr_web` answering HTTP 200.
+2. `scripts/setup.sh` and `scripts/seed.sh` finished without errors; `.env` has `DOLAPIKEY`, `DOLAPIKEY_OPERATOR`, `PRODUCT_ID`, `WAREHOUSE_ID`.
+3. Generator has been run on the current spec (`generated-test-cases.json` is up to date).
+4. SonarQube reachable on :9000 (static analysis only).
+
+## 8. Exit criteria (measurable)
+
+| ID | Criterion | Target | Tied to risk |
+|---|---|---|---|
+| EC-1 | Statement **and** branch coverage of business-rule functions in `product/stock/class` | 100 % (uncovered lines justified) | R01, R02 |
+| EC-2 | Infection mutation score (MSI) on the business-rule module | ≥ 80 % | R01, R02 |
+| EC-3 | `POST /stockmovements` p95 response time at 5 concurrent users, unexpected failure rate | p95 ≤ 500 ms and < 1 % failures | R08 |
+| EC-4 | Open **Critical** defects against BR-2 / BR-3 (negative stock) | 0 | R01 |
+| EC-5 | Requirements coverage: FRs with at least one executed test | 9 / 9 = 100 % | all |
+| EC-6 | Critical axe-core violations on the *Correct stock* screen | 0 | R10 |
+
+**Release criteria** (shown actual vs target in the final report): EC-1, EC-3, EC-4.
+
+## 9. Suspension and resumption
+
+| Suspend when | Resume when |
+|---|---|
+| Dolibarr or MariaDB container fails to start / health check fails | `scripts/reset.sh` + `setup.sh` + `seed.sh` complete cleanly |
+| API returns 5xx for valid requests that passed before (environment fault, not a defect) | Cause found and logged; environment reset |
+| A blocking defect makes > 50 % of a workflow's tests unexecutable | Defect fixed or a documented workaround is agreed |
+
+## 10. Estimation (three-point, PERT = (O + 4M + P) / 6)
+
+| Area | O (h) | M (h) | P (h) | PERT (h) | Actual (h) |
+|---|---|---|---|---|---|
+| Static analysis | 2 | 4 | 8 | 4.3 | |
+| Unit tests | 4 | 8 | 16 | 8.7 | |
+| Mutation testing | 2 | 4 | 8 | 4.3 | |
+| CI pipeline | 2 | 4 | 8 | 4.3 | |
+| Environment setup/seed/reset | 1 | 2 | 5 | 2.3 | |
+| OpenAPI spec + generator | 3 | 5 | 10 | 5.5 | |
+| API tests | 4 | 8 | 14 | 8.3 | |
+| Use cases + Playwright E2E | 4 | 8 | 16 | 8.7 | |
+| Accessibility (axe + Lighthouse + fix) | 2 | 4 | 8 | 4.3 | |
+| Security (ZAP + access matrix + audit) | 2 | 4 | 8 | 4.3 | |
+| Performance + recovery | 2 | 4 | 8 | 4.3 | |
+| Test management docs | 3 | 6 | 10 | 6.2 | |
+
+*Actual effort is filled in from the weekly reports; the difference is discussed in the completion report.*
+
+## 11. Risks
+
+See [risk-register.md](../risk-register/risk-register.md). Highest risks (R01, R02) get the deepest testing (section 2).
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-11-27 | v1.0 — first version; dispatch modelled as negative `qty` (verified against source), automated setup script added |

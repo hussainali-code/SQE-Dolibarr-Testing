@@ -1,28 +1,22 @@
-# AI-use record
+# AI-Use Record
 
-Required by section 7 of the brief: tool, purpose, output, what was checked or changed. Prompts are kept.
-Each member records their own use. **24i-3073 adds their own section below.**
+The brief allows generative AI only when every output is checked and disclosed here (tool, purpose, output, what we
+checked or changed). Prompts are kept by each member (`docs/ai-prompts/<roll-no>/`). Each member adds their own rows.
 
-## 24i-3029 (Member 1)
+| # | Date | Member | Tool | Purpose / prompt summary | Output produced | What we checked / changed |
+|---|---|---|---|---|---|---|
+| 1 | 2026-11-27 | 24i-3073 | Claude Code (Anthropic) | Read the project brief, our implementation plan and the repo; start Member 2's phases (setup, test basis, Phase 3 API + data generation) | `scripts/setup.sh`, `scripts/setup-dolibarr.php`, fixes in `scripts/seed.sh`; `docs/test-plan/*`, `docs/risk-register/risk-register.md`, `docs/defects/defect-log.md`; `tests/team/data-generator/*`; `tests/team/api/*`; CI job `api-tests` | *To fill by 24i-3073 after review:* e.g. re-ran `reset → setup → seed → pytest` myself; read every test and can explain its assertions; checked each defect against the Dolibarr source lines cited; changed … |
+| 2 | 2026-11-27 | 24i-3029 | Claude Code (Anthropic) in VS Code | Review of my implementation plan against the brief | List of gaps (unit tests not calling Dolibarr, wrong API facts, area-3 split, CI escape hatch, missing AI record) | *(fill in: which points I verified myself in the brief / Dolibarr source)* |
+| 3 | 2026-11-27 | 24i-3029 | Claude Code | Unit-test harness for the real Dolibarr classes without a database | `tests/team/unit/bootstrap.php`, `support/ScriptedDB.php`, `support/DolibarrTestCase.php` | *(fill in: e.g. read `_create()` line by line, re-ran the tests, can explain how ScriptedDB scripts and records SQL)* |
+| 4 | 2026-11-27 | 24i-3029 | Claude Code | Unit tests for WF1/WF2 (EP, BVA, decision tables, state transitions, MCC/MC-DC) and per-method coverage gate | `tests/team/unit/*Test.php` (151 tests), `coverage_gate.php`, `phpunit.xml` | *(fill in: which tests / tables I re-derived by hand, e.g. the BR-2 MCC table)* |
+| 5 | 2026-11-27 | 24i-3029 | Claude Code | Mutation testing: scoped Infection config, 4 custom operators, survivor analysis, mutant-killing tests | `tests/team/mutation/*`, `infection.json5`, `docs/mutation/mutation-analysis.md` | *(fill in: e.g. checked equivalence claims E1–E20 against the source)* |
+| 6 | 2026-11-27 | 24i-3029 | Claude Code | CI quality gate, SonarQube config, pinned baseline script; merge of both members' CI jobs | `.github/workflows/ci.yml`, `sonar-project.properties`, `scripts/get-dolibarr-src.sh` | *(fill in)* |
+| 7 | 2026-11-27 | 24i-3029 | Claude Code | Drafts: white-box test basis, unit-test report, CC worksheet, defect write-ups (D-07, D-08) with RCA, revised plan | `docs/unit-testing/*`, `docs/static-analysis/*`, `docs/defects/defects-found-by-unit-tests.md`, `docs/implementation-plan.md` | *(fill in: what I rewrote in my own words)* |
+| | | | | | | |
 
-| Date | Tool | Purpose | Output produced | What I checked / changed |
-|---|---|---|---|---|
-| 2026-11-27 | Claude Code (Anthropic, model Claude Sonnet) in VS Code | Review of my implementation plan against the brief | List of gaps (fake unit tests, wrong API facts, area-3 split, CI escape hatch, missing AI record) | *(fill in: which points you verified yourself in the brief / Dolibarr source)* |
-| 2026-11-27 | Claude Code | Build a unit-test harness for the real Dolibarr classes | `tests/team/unit/bootstrap.php`, `support/ScriptedDB.php`, `support/DolibarrTestCase.php` | *(fill in: e.g. read `_create()` line by line, re-ran tests, understood how ScriptedDB scripts/records SQL)* |
-| 2026-11-27 | Claude Code | Unit tests for WF1/WF2 business rules (EP, BVA, decision table, state transition, MCC/MC-DC) | `tests/team/unit/*Test.php` (150 tests) | *(fill in: which tests you re-derived by hand, e.g. the BR-2 MCC table)* |
-| 2026-11-27 | Claude Code | Per-method 100 % line/branch coverage gate | `tests/team/unit/coverage_gate.php`, `phpunit.xml` | *(fill in)* |
-| 2026-11-27 | Claude Code | Mutation testing set-up, 4 custom operators, survivor analysis, mutant-killing tests | `tests/team/mutation/*`, `infection.json5`, `docs/mutation/mutation-analysis.md` | *(fill in: e.g. checked equivalence claims E1–E20 against the source)* |
-| 2026-11-27 | Claude Code | CI workflow, SonarQube config, pinned baseline script | `.github/workflows/ci.yml`, `sonar-project.properties`, `scripts/get-dolibarr-src.sh` | *(fill in)* |
-| 2026-11-27 | Claude Code | Drafts: test basis, unit-test report, CC worksheet, defect drafts + RCA, revised plan | `docs/**` | *(fill in: what you rewrote in your own words)* |
+## Notes on how the AI output was verified
 
-**Not done by AI (performed by me):** running SonarQube and taking screenshots, drawing the CFG by hand,
-reproducing defects in the running application, filing GitHub issues, configuring branch protection and
-secrets, opening the blocked PR and the fix PR, all evidence screenshots.
-
-**Prompts:** exported conversation saved in `docs/ai-prompts/24i-3029/` *(export your Claude Code chat history there)*.
-
-## 24i-3073 (Member 2)
-
-| Date | Tool | Purpose | Output produced | What I checked / changed |
-|---|---|---|---|---|
-| | | | | |
+- Behaviour was not assumed from the implementation plan: the plan said a dispatch is `type: 3` and that qty 0 returns 400/422. Probing the running API and reading `api_stockmovements.class.php` showed a dispatch is a **negative qty** and qty 0 returns **503**. Tests were written against the real behaviour and the differences became defects.
+- Every `xfail` in the API tests is linked to a defect with evidence; `xfail_strict = true` makes a fixed defect show up as a failure, so nothing is silently hidden.
+- Unit tests execute the **real** Dolibarr 20.0.0 classes (no re-implementation of the rules); coverage was measured with Xdebug and the mutation score re-measured after every round of added tests.
+- Screenshots and tool reports (SonarQube, ZAP, Lighthouse, k6, Playwright HTML report, GitHub PR checks) are produced by the member running the tools, not by AI.

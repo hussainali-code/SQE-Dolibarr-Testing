@@ -1,0 +1,4 @@
+# Keep Unix line endings for scripts run by bash/php inside containers and CI
+*.sh  text eol=lf
+*.php text eol=lf
+*.yml text eol=lf

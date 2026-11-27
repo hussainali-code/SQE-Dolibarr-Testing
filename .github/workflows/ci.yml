@@ -8,8 +8,8 @@
 #  inside a pipe (e.g. `infection ... | tee log`) still fails the step.
 #
 #  Owner of this file: 24i-3029 (Member 1 — static analysis, white-box, mutation, CI)
-#  Member 2 (24i-3073) adds the `api-tests` and `e2e-tests` jobs and lists them
-#  in quality-gate.needs (see docs/ci/ci-pipeline.md).
+#  `api-tests` job by Member 2 (24i-3073). Member 2 adds `e2e-tests` (Playwright)
+#  once the use-case tests exist and lists it in quality-gate.needs.
 # ============================================================================
 name: SQE CI quality gate
 
@@ -133,12 +133,62 @@ jobs:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
   # -------------------------------------------------------------------------
+  # 4. API & integration tests (Member 2 — 24i-3073)
+  #    Same scripts as on a laptop: start -> setup -> seed -> generator -> pytest
+  # -------------------------------------------------------------------------
+  api-tests:
+    name: API & integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Start Dolibarr + MariaDB
+        run: docker compose up -d dolibarr_db dolibarr_web
+
+      - name: Wait for Dolibarr install to finish
+        run: |
+          for i in $(seq 1 60); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs dolibarr_web
+          exit 1
+
+      - name: Configure Dolibarr and seed test data
+        run: |
+          cp .env.example .env
+          bash scripts/setup.sh
+          bash scripts/seed.sh < /dev/null
+
+      - name: Regenerate test data from the OpenAPI spec
+        run: python tests/team/data-generator/generator.py
+
+      - name: Install test dependencies
+        run: pip install -r tests/team/api/requirements.txt
+
+      - name: Run API tests (EP/BVA, decision table, state transition, access control)
+        run: python -m pytest
+
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: build/logs/api-junit.xml
+
+  # -------------------------------------------------------------------------
   # GATE — single required check for branch protection
   # -------------------------------------------------------------------------
   quality-gate:
     name: quality-gate
     runs-on: ubuntu-latest
-    needs: [unit-tests, mutation, sonarqube]
+    needs: [unit-tests, mutation, sonarqube, api-tests]
     if: always()
     steps:
       - name: All upstream jobs must have succeeded
@@ -146,7 +196,8 @@ jobs:
           echo "unit-tests : ${{ needs.unit-tests.result }}"
           echo "mutation   : ${{ needs.mutation.result }}"
           echo "sonarqube  : ${{ needs.sonarqube.result }}"
-          for r in "${{ needs.unit-tests.result }}" "${{ needs.mutation.result }}" "${{ needs.sonarqube.result }}"; do
+          echo "api-tests  : ${{ needs.api-tests.result }}"
+          for r in "${{ needs.unit-tests.result }}" "${{ needs.mutation.result }}" "${{ needs.sonarqube.result }}" "${{ needs.api-tests.result }}"; do
             if [ "$r" != "success" ]; then
               echo "::error::Quality gate FAILED — merge and deployment blocked"
               exit 1

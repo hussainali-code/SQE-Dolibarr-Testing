@@ -1,0 +1,106 @@
+# Defect Log
+
+Every defect is also raised as a **GitHub Issue** on this repo (column *Issue*) with labels `severity:*`, `priority:*`, `area:*`.
+Lifecycle: Open → Triaged → (Fixed → Verified → Closed) or Deferred / Won't fix. Dolibarr is upstream code, so for defects in Dolibarr itself the usual triage is **Defer + report upstream**; the tests stay `xfail(strict=True)` so a fix is noticed.
+
+Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 10.11, after `scripts/reset.sh && scripts/setup.sh && scripts/seed.sh`.
+
+| ID | Title | Severity | Priority | Category (Pareto) | Found by | Risk | Status | Triage | Issue |
+|---|---|---|---|---|---|---|---|---|---|
+| D-01 | Negative-stock rule bypassed when product has no stock row in the warehouse | Critical | P1 | Code logic | AT-07, AT-GEN qty min-1 | R01 | Open | Defer (upstream) — fix in our patch PR for the demo | # |
+| D-02 | API create-movement checks the warehouse right (1002) instead of the movement right (1005) | Major | P2 | Permissions | AT-23 | R04 | Open | Defer (upstream) | # |
+| D-03 | Client errors (qty 0, unknown product/warehouse, over-dispatch, long label) return HTTP 503 | Major | P2 | API contract | AT-04b, AT-GEN | R05 | Open | Defer (upstream) | # |
+| D-04 | Raw SQL error text returned to API clients | Major | P2 | Security / info disclosure | AT-GEN warehouse_id, movementlabel | R05, R09 | Open | Defer (upstream) | # |
+| D-05 | qty range, whole units and `type` enum are not validated | Minor | P3 | Input validation | AT-GEN qty, type | R03 | Open | Won't fix in Dolibarr (team limit A1/A4 is ours) — document | # |
+| D-06 | List/read query parameters out of range are not rejected | Trivial | P4 | Input validation | AT-GEN limit, page, sortorder, includestockdata | R03 | Open | Won't fix — no harm found | # |
+
+---
+
+## D-01 — Negative-stock rule bypassed when there is no stock row
+
+**Severity:** Critical · **Priority:** P1 · **Workflow:** WF2 Dispatch · **Tests:** `test_AT07_disallowed_empty_never_stocked_to_negative`, `test_AT07_disallowed_emptied_to_negative`
+
+**Steps to reproduce**
+1. Negative stock disabled (`STOCK_ALLOW_NEGATIVE_TRANSFER = 0`, done by `setup.sh`).
+2. `POST /stockmovements {"product_id":P,"warehouse_id":1,"qty":6}` → 200 (balance 6).
+3. `POST … "qty":-6` → 200 (balance 0).
+4. `POST … "qty":-1`.
+
+**Expected:** rejected ("not enough stock"), balance stays 0.
+**Actual:** HTTP 200, balance becomes **−1**. Same for a product that was never stocked in the warehouse.
+**Evidence:** pytest output (`XFAIL … D-01`), probe on 2026-11-27: `dispatch -1 from zero: 200 … stock_reel= -1`.
+
+**Root cause (5 Whys)**
+1. Why was the dispatch accepted? The "not enough stock" check in `MouvementStock::_create()` did not run.
+2. Why did it not run? The check is `if (isset($product->stock_warehouse[$entrepot_id]) && (… real < abs($qty)))` (`mouvementstock.class.php:449`) — it only runs when a stock row exists for that warehouse.
+3. Why is there no stock row at 0? `Product::load_stock()` only loads warehouses with a non-zero stock row, and a product never received in the warehouse has no row at all.
+4. Why was the missing row not treated as "stock = 0"? The condition was written for the "row exists but is too small" case; the "no row" case was not considered.
+5. Why was it not caught upstream? No upstream test covers a dispatch from an empty/never-stocked warehouse (boundary at 0).
+
+**Fishbone:** Code (wrong condition) · Test (missing boundary test at 0) · Requirement (rule not stated for "no row") · Environment (—).
+**Corrective action:** treat a missing row as 0: `if (empty($product->stock_warehouse[$entrepot_id]->real) || $product->stock_warehouse[$entrepot_id]->real < abs($qty))`.
+**Preventive action:** keep AT-07 state-transition tests (disallowed transition from EMPTY) in CI; add unit test for the "no row" branch (M1); BVA on every business boundary includes the value 0.
+
+## D-02 — API checks the wrong permission for creating a movement
+
+**Severity:** Major · **Priority:** P2 · **Tests:** `test_AT23_clerk_can_create_movement`
+
+**Steps:** log in to API as `operator` (rights 31, 1001, 1004, 1005) → `POST /stockmovements {"product_id":1,"warehouse_id":1,"qty":1}`.
+**Expected:** 200 — the user has *Create/modify stock movements* (1005), and the UI (`product/stock/product.php:121`) allows the same user to correct stock.
+**Actual:** `403 Forbidden`, source `api_stockmovements.class.php:179`.
+
+**Root cause (5 Whys)**
+1. Why 403? `post()` checks `hasRight('stock', 'creer')`.
+2. Why is that wrong? `stock->creer` is right 1002 *Create/Modify stocks* (warehouses); movements are `stock->mouvement->creer` (1005).
+3. Why does the UI work? The UI uses `hasRight('stock','mouvement','creer')`; API and UI were written separately.
+4. Why not noticed? Admin users have every right, so the mismatch is invisible when testing only as admin.
+5. Why only admin? No role-based API tests upstream.
+
+**Fishbone:** Code (wrong right key) · Requirement (right not specified for API) · Test (admin-only testing).
+**Corrective:** check `hasRight('stock', 'mouvement', 'creer')` in `post()` (and `lire` → `mouvement->lire` in `index()`).
+**Preventive:** access-matrix tests for every role on API and UI (AT-20…26 + Playwright).
+**Security note:** the reverse is also true — a user with only 1002 (edit warehouses) can create movements through the API although the UI forbids it (privilege mismatch).
+
+## D-03 — Client errors are answered with HTTP 503
+
+**Severity:** Major · **Priority:** P2 · **Tests:** `test_AT04b_*`, AT-GEN `qty.*excluded*`, `*.invalid-does-not-exist`, `movementlabel.*too-long*`, `warehouse_id.BVA.min+1`
+**Expected (A2):** 400 / 404 / 409. **Actual:** `503 Service Unavailable` for qty 0, unknown product, unknown warehouse, over-dispatch and too-long label.
+**Impact:** clients and load balancers treat 503 as "server down, retry later" → automatic retries of a request that can never succeed; monitoring shows false outages; k6 "unexpected failure" counts are polluted.
+**Root cause:** `post()` throws `RestException(503, …)` for every failure of `_create()` without looking at the reason (`api_stockmovements.class.php:183, 205`).
+**Corrective:** map `_create()` return codes: −8 → 409, product/warehouse not found → 404, validation → 400. **Preventive:** contract assertions on status codes in API tests.
+
+## D-04 — Raw SQL error text returned to the client
+
+**Severity:** Major · **Priority:** P2 · **Category:** Security (information disclosure, OWASP A05) · **Tests:** AT-GEN `warehouse_id.EP.invalid-does-not-exist`, `movementlabel.*`
+**Evidence:**
+- `warehouse_id: 999999` → `Cannot add or update a child row: a foreign key constraint fails (`dolibarr`.`llx_product_stock`, CONSTRAINT `fk_entrepot_entrepot_rowid` …)`
+- `movementlabel` of 256 chars → `Data too long for column 'label' at row 1`
+
+**Impact:** reveals database name, table names, constraint names and column sizes to any API user.
+**Root cause:** the DB error from `$this->db->lasterror()` is copied into `$this->error` and the API puts it in the response. Warehouse existence and label length are never checked before the INSERT.
+**Corrective:** validate warehouse existence and label length first; return a generic message and log details server-side. **Preventive:** ZAP passive + API tests assert error bodies contain no SQL keywords.
+
+## D-05 — qty range, whole units and type enum not validated
+
+**Severity:** Minor · **Priority:** P3 · **Evidence:** `qty: 1000000`, `qty: 1.5` (keyboard), `type: 4`, `type: -1` all return 200.
+**Root cause:** Restler annotations only give `{@type int}` for `type` and `float` for `qty` — no `{@min}`, `{@max}`, `{@choice}`.
+**Note:** the 999 999 limit and whole units are team assumptions (A1, A4). Triage: Won't fix upstream; documented as an endpoint weakness.
+
+## D-06 — Query parameters not range-checked
+
+**Severity:** Trivial · **Priority:** P4 · **Evidence:** `limit=-9`, `limit=510`, `page=-1`, `sortorder=INVALID`, `includestockdata=2` → 200; `GET /products/-9` → 404 instead of 400.
+**Impact:** none found (Dolibarr sanitises `sortorder` before SQL). Triage: Won't fix.
+
+---
+
+## Pareto (update at the end)
+
+| Category | Count | Cumulative % |
+|---|---|---|
+| Input validation | 2 (D-05, D-06) | 33 % |
+| API contract | 1 (D-03) | 50 % |
+| Security / info disclosure | 1 (D-04) | 67 % |
+| Code logic | 1 (D-01) | 83 % |
+| Permissions | 1 (D-02) | 100 % |
+
+*Add M1's unit/static-analysis defects and M2's E2E/accessibility/security/performance defects here, then re-sort and draw the bar chart.*

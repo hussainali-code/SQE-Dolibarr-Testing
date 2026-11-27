@@ -16,7 +16,8 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "❌  .env file not found. Copy .env.example → .env and fill in DOLAPIKEY."
     exit 1
 fi
-source "$ENV_FILE"
+source <(tr -d "\r" < "$ENV_FILE")   # strip Windows CRLF
+PY=$(command -v python3 || command -v python)
 
 if [ -z "$DOLAPIKEY" ]; then
     echo "❌  DOLAPIKEY is empty in .env"
@@ -50,7 +51,7 @@ WH_RESPONSE=$(curl -s -X POST "$BASE/warehouses" \
     }')
 
 echo "  Response: $WH_RESPONSE"
-WAREHOUSE_ID=$(echo "$WH_RESPONSE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d)" 2>/dev/null || echo "")
+WAREHOUSE_ID=$(echo "$WH_RESPONSE" | "$PY" -c "import sys,json; d=json.load(sys.stdin); print(d)" 2>/dev/null || echo "")
 
 if [[ "$WAREHOUSE_ID" =~ ^[0-9]+$ ]]; then
     echo "  ✅  Warehouse created — ID: $WAREHOUSE_ID"
@@ -74,11 +75,11 @@ PROD_RESPONSE=$(curl -s -X POST "$BASE/products" \
         "type": 0,
         "status": 1,
         "status_buy": 1,
-        "description": "SQE test product — do not use in production"
+        "description": "SQE test product - do not use in production"
     }')
 
 echo "  Response: $PROD_RESPONSE"
-PRODUCT_ID=$(echo "$PROD_RESPONSE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d)" 2>/dev/null || echo "")
+PRODUCT_ID=$(echo "$PROD_RESPONSE" | "$PY" -c "import sys,json; d=json.load(sys.stdin); print(d)" 2>/dev/null || echo "")
 
 if [[ "$PRODUCT_ID" =~ ^[0-9]+$ ]]; then
     echo "  ✅  Product created — ID: $PRODUCT_ID"
@@ -94,7 +95,7 @@ echo ""
 # ── 3. Verify Stock Level = 0 ────────────────────────────
 echo "[3/3] Verifying initial stock level = 0..."
 STOCK_RESPONSE=$(curl -s "$BASE/products/$PRODUCT_ID" -H "$HDR_KEY")
-STOCK_REEL=$(echo "$STOCK_RESPONSE" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('stock_reel','?'))" 2>/dev/null || echo "?")
+STOCK_REEL=$(echo "$STOCK_RESPONSE" | "$PY" -c "import sys,json; d=json.load(sys.stdin); print(d.get('stock_reel','?'))" 2>/dev/null || echo "?")
 echo "  Current stock_reel: $STOCK_REEL (expected: 0 or null)"
 
 echo ""
@@ -102,19 +103,15 @@ echo ""
 # ── 4. Write IDs to .env ─────────────────────────────────
 echo "Writing PRODUCT_ID and WAREHOUSE_ID to .env..."
 
-# Update or append PRODUCT_ID
-if grep -q "^PRODUCT_ID=" "$ENV_FILE"; then
-    sed -i '' "s/^PRODUCT_ID=.*/PRODUCT_ID=$PRODUCT_ID/" "$ENV_FILE"
-else
-    echo "PRODUCT_ID=$PRODUCT_ID" >> "$ENV_FILE"
-fi
-
-# Update or append WAREHOUSE_ID
-if grep -q "^WAREHOUSE_ID=" "$ENV_FILE"; then
-    sed -i '' "s/^WAREHOUSE_ID=.*/WAREHOUSE_ID=$WAREHOUSE_ID/" "$ENV_FILE"
-else
-    echo "WAREHOUSE_ID=$WAREHOUSE_ID" >> "$ENV_FILE"
-fi
+# Portable replace-or-append (sed -i '' only works on macOS)
+set_env() {
+    local tmp; tmp="$(mktemp)"
+    grep -v "^$1=" "$ENV_FILE" > "$tmp" || true
+    echo "$1=$2" >> "$tmp"
+    mv "$tmp" "$ENV_FILE"
+}
+set_env PRODUCT_ID "$PRODUCT_ID"
+set_env WAREHOUSE_ID "$WAREHOUSE_ID"
 
 echo ""
 echo "=================================================="

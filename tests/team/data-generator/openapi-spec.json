@@ -1,0 +1,117 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Dolibarr 20.0.0 — Stock movement API (team contract for SQE testing)",
+    "version": "1.0.0",
+    "description": "Written by the team for the endpoints used by WF1 Receive stock and WF2 Dispatch stock. Field types and minimums follow the Restler annotations in htdocs/product/stock/class/api_stockmovements.class.php (baseline 697bf019). Constraints marked x-assumption come from the test basis (docs/test-plan/test-basis.md). Error codes describe the EXPECTED contract (assumption A2); where Dolibarr behaves differently the API tests record a defect. The generator (generator.py) reads the 'schema' of every parameter/property below."
+  },
+  "servers": [{ "url": "http://localhost:8080/api/index.php" }],
+  "components": {
+    "securitySchemes": {
+      "DolApiKey": { "type": "apiKey", "in": "header", "name": "DOLAPIKEY" }
+    },
+    "schemas": {
+      "StockMovementCreate": {
+        "type": "object",
+        "required": ["product_id", "warehouse_id", "qty"],
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Id of an existing product.",
+            "example": "{{PRODUCT_ID}}",
+            "x-must-exist": "products"
+          },
+          "warehouse_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Id of an existing warehouse.",
+            "example": "{{WAREHOUSE_ID}}",
+            "x-must-exist": "warehouses"
+          },
+          "qty": {
+            "type": "number",
+            "minimum": -999999,
+            "maximum": 999999,
+            "multipleOf": 1,
+            "x-excluded-values": [0],
+            "description": "Positive = receipt (WF1), negative = dispatch (WF2). BR-1: non-zero and |qty| <= 999999. Whole units only (A4).",
+            "example": 5,
+            "x-assumption": "A1 (max 999999), A4 (whole units)"
+          },
+          "type": {
+            "type": "integer",
+            "enum": [0, 1, 2, 3],
+            "description": "0 = input by transfer, 1 = output by transfer, 2 = output, 3 = input. Optional.",
+            "example": 3
+          },
+          "movementlabel": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Free text label, stored in llx_stock_mouvement.label (varchar 255).",
+            "example": "SQE generated case"
+          }
+        }
+      }
+    }
+  },
+  "security": [{ "DolApiKey": [] }],
+  "paths": {
+    "/stockmovements": {
+      "post": {
+        "operationId": "createStockMovement",
+        "summary": "Create a stock movement (receipt if qty > 0, dispatch if qty < 0)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StockMovementCreate" } } }
+        },
+        "x-business-rules": {
+          "BR-2": {
+            "description": "With STOCK_ALLOW_NEGATIVE_TRANSFER = 0, a dispatch larger than the warehouse balance is rejected and the balance is kept.",
+            "field": "qty",
+            "boundary": "warehouse balance",
+            "rejection-status": 409
+          }
+        },
+        "responses": {
+          "200": { "description": "Id of the created movement", "content": { "application/json": { "schema": { "type": "integer" } } } },
+          "400": { "description": "Invalid or missing field (type, range, excluded value, length)" },
+          "401": { "description": "No or wrong API key" },
+          "403": { "description": "User lacks the Create/modify stock movements right" },
+          "404": { "description": "product_id or warehouse_id does not exist" },
+          "409": { "description": "BR-2: not enough stock in the source warehouse" }
+        }
+      },
+      "get": {
+        "operationId": "listStockMovements",
+        "summary": "List movements (history read-back for FR-3)",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "example": 10, "x-assumption": "A5 (page size 1..500)" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 0, "example": 0 } },
+          { "name": "sortorder", "in": "query", "schema": { "type": "string", "enum": ["ASC", "DESC"], "example": "DESC" } }
+        ],
+        "responses": {
+          "200": { "description": "Array of movements" },
+          "400": { "description": "Invalid query parameter" },
+          "401": { "description": "No or wrong API key" },
+          "403": { "description": "User lacks the Read stock movements right" }
+        }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "Read a product, including stock_reel (shared-record read-back)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1, "example": "{{PRODUCT_ID}}", "x-must-exist": "products" } },
+          { "name": "includestockdata", "in": "query", "schema": { "type": "integer", "enum": [0, 1], "example": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Product with stock_reel and stock_warehouse" },
+          "400": { "description": "Invalid id" },
+          "404": { "description": "Product not found" }
+        }
+      }
+    }
+  }
+}

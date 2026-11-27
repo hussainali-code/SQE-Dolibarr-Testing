@@ -7,7 +7,8 @@
 | **Baseline** | tag `20.0.0` · commit **`697bf01970740a3339cd99cf055b4428fc5e051c`** (`scripts/get-dolibarr-src.sh` verifies it) |
 | **Runtime** | Docker `dolibarr/dolibarr:20.0.0` + MariaDB 10.11 |
 | **Module / workflows** | Stocks · WF1 Receive stock · WF2 Dispatch stock (shared record: `llx_product_stock.reel` per product × warehouse) |
-| **Test basis** | [docs/test-basis/test-basis.md](docs/test-basis/test-basis.md) |
+| **Test basis** | team: [docs/test-plan/test-basis.md](docs/test-plan/test-basis.md) · code-level refinement (M1): [docs/unit-testing/white-box-test-basis.md](docs/unit-testing/white-box-test-basis.md) |
+| **Test management** | [test plan](docs/test-plan/test-plan.md) · [risk register](docs/risk-register/risk-register.md) · [traceability](docs/test-plan/traceability.md) · [defect log](docs/defects/defect-log.md) |
 
 Our own tests live only in `tests/team/` (upstream tests are not used).
 
@@ -20,7 +21,8 @@ Our own tests live only in `tests/team/` (upstream tests are not used).
 | Xdebug | 3.5 (branch coverage; PCOV is line-only) | `$(brew --prefix php@8.2)/bin/pecl install xdebug` |
 | Composer | 2.x | `brew install composer` |
 | PHPUnit / Infection | 11.5.58 / 0.29.14 (pinned in `composer.lock`) | `composer install` |
-| Node.js | 20+ (API/E2E — Member 2) | `brew install node` |
+| Python | 3.12+ · pytest 8+ · requests 2.31+ (generator + API tests — Member 2) | `pip install -r tests/team/api/requirements.txt` |
+| Node.js | 20+ (Playwright E2E) | `brew install node` |
 | k6 | latest (performance — area 3) | `brew install k6` |
 | SonarQube | Cloud or Community (docker-compose service `sonarqube`) | — |
 
@@ -37,15 +39,24 @@ composer install                      # PHPUnit, Infection
 bash scripts/start.sh                 # Dolibarr on http://localhost:8080
 ```
 
-First start only (manual, in the browser): install wizard → enable **Products** and **Stocks** →
-*Setup → Modules → Stocks*: keep "allow negative stock" **off** → *My account → API key* → put it in `.env` (`DOLAPIKEY=`)
-→ create the two test users of the test basis (Stock Manager, Warehouse Viewer).
+Configure Dolibarr (once after every fresh start / reset) — scripted so every machine and CI get the same baseline:
+
+```bash
+bash scripts/setup.sh
+```
+
+It enables the **Products**, **Stocks** and **API REST** modules, sets *Allow negative stock* = **No**
+(`STOCK_ALLOW_NEGATIVE_TRANSFER=0`), generates the admin API key and creates the second role
+`operator` / `Operator@12345` (Warehouse Clerk: read products, read stock, read + create stock movements).
+Keys are written to `.env`. The same steps can be done by hand in the UI.
 
 ## 3. Seed and reset test data
 
 ```bash
-bash scripts/seed.sh      # synthetic warehouse + product via the REST API
-bash scripts/reset.sh     # wipe DB volumes and restart (then seed again)
+bash scripts/seed.sh      # synthetic warehouse + product via the REST API (IDs saved to .env)
+bash scripts/reset.sh     # wipe DB volumes and restart
+bash scripts/setup.sh     # then: modules, negative stock off, API keys, operator user
+bash scripts/seed.sh      # then: re-seed
 ```
 
 ## 4. Run the tests
@@ -57,17 +68,21 @@ composer test:coverage            # Xdebug path coverage -> build/logs/html-cove
 composer coverage:gate            # 100 % line + branch of the business-rule methods (same as CI)
 composer mutate                   # Infection, MSI gate 90 % -> build/logs/infection.log
 
-# --- Member 2: API / E2E / performance (see their folders)
+# --- Member 2: test-data generation + API tests (Python 3 + pytest + requests)
+pip install -r tests/team/api/requirements.txt
+python tests/team/data-generator/generator.py   # OpenAPI spec -> EP classes + 3-point BVA
+python -m pytest                                # report: build/logs/api-junit.xml
 ```
 
 ## 5. Results so far (Member 1)
 
 | Gate | Target | Actual |
 |---|---|---|
+| Unit tests | all pass | **151** pass |
 | Statement coverage — 5 business-rule methods | 100 % | **100 %** (346/346) |
 | Branch coverage — 5 business-rule methods | 100 % | **100 %** (259/259) |
 | Mutation score (MSI) | ≥ 90 % | **92.3 %** (684/742, 57 equivalent documented) |
-| Defects found | — | DEF-01 (Major), DEF-02, DEF-03 (Major), EW-01 |
+| Defects found by unit tests | — | D-01 (also found by API tests), D-02 pinned, D-03, **D-07**, **D-08** (see defect log) |
 
 Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 [mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
@@ -88,8 +103,8 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 ## 7. Repository layout
 
 ```
-.github/workflows/ci.yml          CI quality gate (unit+coverage, mutation, SonarQube, + API/E2E by M2)
-scripts/                          get-dolibarr-src.sh, start/stop/reset/seed
+.github/workflows/ci.yml          CI quality gate (unit+coverage, mutation, SonarQube, API tests; E2E to come)
+scripts/                          get-dolibarr-src.sh, start/stop/reset, setup(.sh/-dolibarr.php), seed
 tests/team/unit/                  PHPUnit tests, bootstrap, ScriptedDB test double, coverage gate
 tests/team/mutation/              4 custom Infection operators + config generator
 tests/team/{api,data-generator,e2e,accessibility,security,performance}/

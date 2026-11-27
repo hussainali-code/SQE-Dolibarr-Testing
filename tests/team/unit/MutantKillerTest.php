@@ -500,10 +500,10 @@ final class MutantKillerTest extends DolibarrTestCase
     }
 
     /**
-     * DEF-03: the API docblock says $dlc = EAT-BY and $dluo = SELL-BY, but post() maps
+     * D-08: the API docblock says $dlc = EAT-BY and $dluo = SELL-BY, but post() maps
      * $dluo -> eatBy and $dlc -> sellBy. This test pins the ACTUAL (swapped) behaviour so a fix is visible.
      */
-    #[TestDox('UT-164 DEF-03: API dlc/dluo are stored swapped (dlc -> sellby, dluo -> eatby) (kills M-195/196 Ternary)')]
+    #[TestDox('UT-164 D-08: API dlc/dluo are stored swapped (dlc -> sellby, dluo -> eatby) (kills M-195/196 Ternary)')]
     public function testApiDatesSwapped(): void
     {
         $this->givenProduct(1, 0, 10, 0, 0, [1 => 10]);

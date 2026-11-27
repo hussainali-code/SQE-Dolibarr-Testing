@@ -10,7 +10,7 @@ Scope: `htdocs/product/stock/**` + `htdocs/product/class/product.class.php` (see
 |---|---|---|
 | Lines of code (ncloc) | … | size of the analysed module |
 | Cyclomatic complexity (total / `_create()` / `post()`) | … / … / … | `_create()` is a ~460-line function → many independent paths → high test effort; justifies it as the **critical module** for MCC/MC-DC and mutation |
-| Cognitive complexity | … | nesting in the lot-handling block of `_create()` makes it hard to understand → defect-prone (DEF-01 sits there) |
+| Cognitive complexity | … | nesting in the lot-handling block of `_create()` makes it hard to understand → defect-prone (D-01 sits there) |
 | Duplications (% / blocks) | … | e.g. eat-by and sell-by blocks of `_create()` are near-copies → a fix in one may be forgotten in the other |
 | Code smells | … | maintainability debt; list the top 3 rules |
 | Bugs | … | reliability; check if any is in our 5 methods |
@@ -20,6 +20,6 @@ Scope: `htdocs/product/stock/**` + `htdocs/product/class/product.class.php` (see
 | Reliability / Security / Maintainability rating | … / … / … | A–E grades |
 
 ## Interpretation (write in your own words)
-- Where are the risks? (complexity + duplication in `_create()` ↔ risk register R-P01..R-P03)
+- Where are the risks? (complexity + duplication in `_create()` ↔ risk register R01, R02, R07)
 - Which findings matter for the two workflows, which are upstream debt we do not own?
 - Compare hand-calculated V(G) of `post()` (12, see cyclomatic-complexity.md) with Sonar's value.

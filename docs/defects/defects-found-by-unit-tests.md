@@ -1,5 +1,9 @@
 # Defects found by white-box testing (24i-3029)
 
+> The **team defect log** is [defect-log.md](defect-log.md) (IDs D-xx, Pareto categories, GitHub issue numbers).
+> D-01 and D-03 were found independently by the API tests (M2) and the unit tests (M1); D-07 and D-08 are new from the
+> unit tests and are added to the team log. Details and evidence for those two are below.
+
 > These are **drafts**. File each one as a GitHub Issue on
 > https://github.com/hussainali-code/SQE-Dolibarr-Testing/issues (labels: `defect`, `severity:*`, `priority:*`,
 > `area:unit`) **after reproducing it yourself in the running application** and attaching your own screenshot.
@@ -7,16 +11,17 @@
 
 | ID | Title | Severity | Priority | Status | Triage | Issue # |
 |---|---|---|---|---|---|---|
-| DEF-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" | **Major** | P1 | Open | Fix (report upstream) | # |
-| DEF-02 | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer | # |
-| DEF-03 | API `POST /stockmovements` stores eat-by and sell-by dates swapped | **Major** | P2 | Open | Fix | # |
-| EW-01 | API returns 503 for client/business errors (qty = 0, not enough stock) | Minor | P3 | Open | Won't fix in scope (document) | # |
+| D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Open | see team log | # |
+| D-02 | API checks right 1002 instead of 1005 (unit evidence UT-172) | Major (team log) | P2 | Open | see team log | # |
+| D-03 | API returns 503 for client/business errors (unit evidence UT-112, UT-120) | Major (team log) | P2 | Open | see team log | # |
+| **D-07** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | # |
+| **D-08** | API `POST /stockmovements` stores eat-by and sell-by dates swapped | Major | P2 | Open | Defer (upstream) — fix PR candidate | # |
 
-Risk register links: DEF-01 → R-P01 (stock goes negative), DEF-03 → R-P05 (wrong lot dates), EW-01 → R-P07 (API contract).
+Risk register links: D-01 → R01 · D-02 → R04 · D-03 → R05 · D-07 → R02 (UI says saved but stock unchanged) · D-08 → R03 (input stored incorrectly).
 
 ---
 
-## DEF-01 — Dispatch from a warehouse with no stock line bypasses BR-1
+## D-01 — Dispatch from a warehouse with no stock line bypasses BR-1
 
 **Workflow:** WF2 Dispatch · **Rule:** BR-1 / BR-3 · **Found by:** UT-29 (unit), confirm with API/E2E test
 **Environment:** Dolibarr 20.0.0 (baseline 697bf019), negative stock disabled (`STOCK_ALLOW_NEGATIVE_TRANSFER` = 0)
@@ -60,7 +65,7 @@ its assertion when the fix is applied (this is the "documented fix through a PR"
 
 ---
 
-## DEF-02 — `correct_stock()` returns success when nothing was recorded
+## D-07 — `correct_stock()` returns success when nothing was recorded
 
 `product.class.php:5729` (`if ($result >= 0)`) treats `_create() >= 0` as success, but `_create()` returns **0** when it did nothing
 (id ≤ 0, unknown product, hook replaced processing). Example: warehouse id −1 → returns 1, no movement (UT-106).
@@ -68,7 +73,7 @@ Impact: the UI can show "Record saved" while no stock changed. Fix: `if ($result
 
 ---
 
-## DEF-03 — API stores `dlc`/`dluo` swapped
+## D-08 — API stores `dlc`/`dluo` swapped
 
 Docblock (contract shown in the API explorer): `dlc` = **Eat-by** date, `dluo` = **Sell-by** date.
 Code (`api_stockmovements.class.php:195-196`): `$eatBy = … $dluo`, `$sellBy = … $dlc`.
@@ -79,7 +84,7 @@ Fix: swap the two assignments (or the docblock if the code is the intended contr
 
 ---
 
-## EW-01 — 503 for client errors
+## D-03 — 503 for client errors
 
 `qty = 0` and "not enough stock" both raise `RestException(503, …)`. 503 = *Service Unavailable* tells clients to
 retry later → automated clients may retry a request that can never succeed. Should be 400 / 422.

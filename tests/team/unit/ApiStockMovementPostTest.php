@@ -72,7 +72,7 @@ final class ApiStockMovementPostTest extends DolibarrTestCase
     public function testQtyBoundaryAroundZero(float $qty, ?int $expectedReel): void
     {
         if ($expectedReel === null) {
-            // Endpoint weakness EW-01: a client input error is reported as 503 Service Unavailable instead of 400
+            // Endpoint weakness D-03: a client input error is reported as 503 Service Unavailable instead of 400
             $this->expectRest(503, fn () => $this->api()->post(1, 1, $qty), 'quantity of 0');
             $this->assertSame([], $this->db->log);
             return;
@@ -143,5 +143,27 @@ final class ApiStockMovementPostTest extends DolibarrTestCase
     {
         $this->api()->post(1, 1, 5, 3, '', '', '', '', '', '', '', 'order_supplier', 8);
         $this->assertStringEndsWith(", 8, 'order_supplier', 0)", $this->db->queriesMatching('/^INSERT INTO llx_stock_mouvement/')[0]);
+    }
+
+    /**
+     * D-02 (found by the API tests, AT-23): the endpoint checks right 1002 `stock->creer`
+     * ("Create/Modify stocks" = warehouses) instead of 1005 `stock->mouvement->creer`
+     * ("Create/modify stock movements"). A Warehouse Clerk holding exactly the movement rights is refused.
+     * This pins the ACTUAL behaviour; flip the assertion when D-02 is fixed.
+     */
+    #[TestDox('UT-172 D-02: clerk with movement right 1005 but not 1002 is refused with 403 (wrong right checked)')]
+    public function testClerkWithMovementRightIsRefused(): void
+    {
+        $this->user->admin = 0;
+        $this->user->rights = (object) [
+            'produit' => (object) ['lire' => 1],
+            'stock' => (object) ['lire' => 1, 'mouvement' => (object) ['lire' => 1, 'creer' => 1]],
+        ];
+        \DolibarrApiAccess::$user = $this->user;
+        $this->assertSame(1, $this->user->hasRight('stock', 'mouvement', 'creer'), 'precondition: clerk holds right 1005');
+        $this->assertSame(0, $this->user->hasRight('stock', 'creer'), 'precondition: clerk does not hold right 1002');
+
+        $this->expectRest(403, fn () => $this->api()->post(1, 1, 5));
+        $this->assertCount(0, $this->db->queriesMatching('/^(INSERT|UPDATE)/'));
     }
 }

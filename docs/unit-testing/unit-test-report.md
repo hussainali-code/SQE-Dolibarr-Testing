@@ -34,7 +34,7 @@ dispatcher runs). `_create()`, `livraison()`, `reception()` and the private help
 
 | Metric | Value |
 |---|---|
-| Test classes / tests / assertions | 8 / **150** / 314 |
+| Test classes / tests / assertions | 8 / **151** / 318 |
 | Execution order | random (`executionOrder="random"`), all green on repeated seeds |
 | Statement coverage of the 5 methods | **100 %** (346/346 lines) |
 | Branch coverage of the 5 methods | **100 %** (259/259 Xdebug branches) |
@@ -89,14 +89,15 @@ Inner condition A = `type != SERVICE || STOCK_SUPPORTS_SERVICES` (line 293) — 
 - *type*: MCC-1 (physical, option off → A=T → reject) vs MCC-5 (service, option off → A=F → accept)
 - *option*: MCC-5 (service, option off → accept) vs UT-26 (service, option on → A=T → reject)
 
-## 6. Defects found by unit tests
+## 6. Defects found / confirmed by unit tests (IDs of the team defect log)
 
 | ID | Summary | Test |
 |---|---|---|
-| DEF-01 | Dispatch from a warehouse with **no stock line** is accepted although negative stock is disabled (guard wrapped in `isset()`), producing negative stock; combined with FR-09 (empty line deleted) "receive 6 → dispatch 6 → dispatch 5" ends at −5. | UT-29 (+UT-27) |
-| DEF-02 | `correct_stock()` reports success (1) when `_create()` did nothing (returned 0), e.g. negative warehouse id. | UT-106 |
-| DEF-03 | API `POST /stockmovements` stores `dlc` as sell-by and `dluo` as eat-by, the opposite of its documented contract. | UT-164 |
-| EW-01 | API answers **503** for a client error (qty 0, business rejection) instead of 4xx. | UT-112, UT-120 |
+| D-01 | Dispatch from a warehouse with **no stock line** is accepted although negative stock is disabled (guard wrapped in `isset()`); with FR-09 (empty line deleted) "receive 6 → dispatch 6 → dispatch 5" ends at −5. Also found by the API tests. | UT-29 (+UT-27) |
+| D-02 | API checks right 1002 (`stock→creer`) instead of 1005 (`stock→mouvement→creer`). Found by the API tests; pinned at code level. | UT-172 |
+| D-03 | API answers **503** for client errors (qty 0, business rejection) instead of 4xx. | UT-112, UT-120 |
+| **D-07** (new) | `correct_stock()` reports success (1) when `_create()` did nothing (returned 0), e.g. negative warehouse id. | UT-106 |
+| **D-08** (new) | API `POST /stockmovements` stores `dlc` as sell-by and `dluo` as eat-by, the opposite of its documented contract. | UT-164 |
 | OBS-01 | `RestException(403)` without message triggers a PHP 8.1+ deprecation in Restler (upstream library). | PHPUnit deprecation report |
 
 ## 7. Running

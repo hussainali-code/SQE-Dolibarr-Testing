@@ -184,11 +184,11 @@ final class DispatchStockTest extends DolibarrTestCase
      * Expected by the test basis: with negative stock disabled, dispatching from a warehouse where the
      * product has NO stock line must be rejected.
      * Observed in Dolibarr 20.0.0: the guard is wrapped in isset($product->stock_warehouse[$id]) so the
-     * check is skipped and a negative line is INSERTED.  => Defect DEF-01 (see docs/defects).
+     * check is skipped and a negative line is INSERTED.  => Defect D-01 (see docs/defects).
      * This test documents the ACTUAL behaviour so the suite stays green; the expected behaviour is
      * asserted in the API test suite and tracked in the GitHub issue.
      */
-    #[TestDox('UT-29 BR-3 NONE->NEGATIVE: Dolibarr ACCEPTS dispatch from a warehouse with no stock line (DEF-01)')]
+    #[TestDox('UT-29 BR-3 NONE->NEGATIVE: Dolibarr ACCEPTS dispatch from a warehouse with no stock line (D-01)')]
     public function testDefectDispatchFromWarehouseWithoutLineIsAccepted(): void
     {
         $this->givenProduct(1, 0, 30, 0, 0, [2 => 30]);  // stock exists only in warehouse 2
@@ -196,7 +196,7 @@ final class DispatchStockTest extends DolibarrTestCase
 
         $result = $this->newMovement()->livraison($this->user, 1, 1, 5, 0, 'from empty warehouse');
 
-        $this->assertGreaterThan(0, $result, 'DEF-01: movement is accepted although warehouse 1 holds nothing');
+        $this->assertGreaterThan(0, $result, 'D-01: movement is accepted although warehouse 1 holds nothing');
         $this->assertCount(1, $this->db->queriesMatching('/^INSERT INTO llx_product_stock \(reel, fk_entrepot, fk_product\) VALUES \(-5, 1, 1\)$/'));
     }
 }

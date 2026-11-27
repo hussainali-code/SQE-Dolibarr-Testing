@@ -37,33 +37,31 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
 
 ## Phase 1 — Test basis & test management (both) 🟡
 
-- 🟡 `docs/test-basis/test-basis.md` — workflows, shared record, FR-01..FR-12, BR-1..BR-4, roles, assumptions (**draft by M1, M2 review**).
-- ⬜ `docs/test-plan/test-plan.md` — scope, approach **by risk level**, roles, environment, test data, schedule,
-  entry / exit / suspension / resumption criteria, risks. Keep updated (version table).
-- ⬜ Three-point estimates per area (O, M, P, PERT=(O+4M+P)/6) **and** actual effort column filled at the end.
-- ⬜ `docs/risk-register/risk-register.md` — **≥ 8 product risks** (about Dolibarr behaviour) + **≥ 2 project risks**,
-  likelihood × impact (1–5), 5×5 matrix, risk level → technique & depth. Suggested product risks:
-  R-P01 stock goes negative (DEF-01) · R-P02 over-dispatch accepted · R-P03 AWP wrong after receipt · R-P04 partial write
-  (no rollback) · R-P05 lot dates wrong (DEF-03) · R-P06 unauthorised user changes stock · R-P07 API contract/status codes
-  · R-P08 duplicate movements on retry · R-P09 UI error message unclear · R-P10 slow movement creation under load.
-  Project risks: R-J01 tool set-up time (Xdebug/PHP 8.6), R-J02 member availability / integration delays, R-J03 deadline.
-- ⬜ Exit criteria (≥ 3, measurable, ≥ 2 tied to top risks), e.g.: 100 % branch coverage of business-rule methods (R-P01/02);
-  MSI ≥ 90 % (R-P01/02/03); 0 open Major defects without triage decision; p95 ≤ chosen limit (R-P10); 0 denied-action
-  violations in the access matrix (R-P06).
-- ⬜ `docs/test-plan/traceability.md` — FR/BR → test IDs (UT-xx, AT-xx, E2E-xx, SEC-xx, PERF-xx) + coverage %.
+- ✅ (M2) `docs/test-plan/test-basis.md` — team test basis: FR-1..FR-9, BR-1..BR-4, roles *Stock Manager* (`admin`) and
+  *Warehouse Clerk* (`operator`), assumptions A1–A4.
+- ✅ (M1) `docs/unit-testing/white-box-test-basis.md` — code-level refinement with a mapping to the team IDs.
+- 🟡 (M2 draft) `docs/test-plan/test-plan.md` — scope, risk-based approach, roles, environment, data, schedule,
+  entry/exit/suspension/resumption, three-point estimates. **Both:** review; fill *actual effort* at the end; fix the
+  section letter (repo says **B**).
+- 🟡 (M2 draft) `docs/risk-register/risk-register.md` — R01–R10 product, P01–P04 project. **Both:** review scores.
+- 🟡 `docs/test-plan/traceability.md` — API column (M2) ✅, Unit column (M1) ✅, E2E column ⏳.
+- 🟡 `docs/defects/defect-log.md` — D-01…D-06 (M2), D-07, D-08 (M1). 👤 file GitHub issues, RCA for ≥ 2 majors, Pareto.
 - ⬜ Weekly reports `docs/weekly-reports/week-N.md` — progress vs plan, control actions, GQM (defect density,
   requirements coverage, reopen rate).
+- ⚠️ **Team decision needed:** the team basis uses the brief's ERPNext example data (keyboards, 10 / 4 / 7). The brief
+  says the example is "illustration only" and submissions are compared across groups — consider changing the scenario
+  quantities/names (e.g. `SQE-KB-01`, 30 / 29 / 31) in the test basis, seed and API tests.
 
 ## Phase 2 — M1: static analysis + white-box (✅ code done, 👤 evidence)
 
 - ✅ Harness: real Dolibarr classes + `ScriptedDB` (no DB) — `tests/team/unit/`.
 - ✅ 150 tests: EP, 3-point BVA, decision tables, state transitions, **MCC (8) + MC/DC pairs** for BR-2.
 - ✅ **100 % statement and 100 % branch** coverage (Xdebug) of `_create`, `livraison`, `reception`, `correct_stock`, `post`.
-- ✅ Defects DEF-01, DEF-02, DEF-03, EW-01 found — drafts in `docs/defects/defects-found-by-unit-tests.md`.
+- ✅ Defects D-01, D-07, D-08, D-03 found — drafts in `docs/defects/defects-found-by-unit-tests.md`.
 - ✅ CC worksheet for `StockMovements::post()` (V(G) = 12) — `docs/static-analysis/cyclomatic-complexity.md`.
 - 👤 Run SonarQube yourself, fill `docs/static-analysis/sonarqube-report.md`, screenshots.
 - 👤 Redraw the CFG by hand, compare with Sonar's value.
-- 👤 Reproduce DEF-01 and DEF-03 in the running app (UI / API), screenshot, **file GitHub issues** (severity, priority, status, triage).
+- 👤 Reproduce D-01 and D-08 in the running app (UI / API), screenshot, **file GitHub issues** (severity, priority, status, triage).
 
 ## Phase 3 — M1: mutation + CI (✅ code done, 👤 evidence)
 
@@ -73,7 +71,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
 - 👤 SonarQube Cloud project + secrets `SONAR_TOKEN`, `SONAR_HOST_URL`; branch protection on `main` requiring `quality-gate`.
 - ⬜ (after M2 adds API/E2E jobs) **blocked PR** + **fix PR (fails before / passes after)** — `docs/ci/ci-pipeline.md` §3–4.
 
-## Phase 4 — M2: OpenAPI + generator + API tests ⬜
+## Phase 4 — M2: OpenAPI + generator + API tests ✅ (first version pushed by M2)
 
 - OpenAPI 3 spec for `POST/GET /stockmovements`, `GET /products/{id}`, `GET /warehouses/{id}` — **check the facts**:
   qty is **signed** (negative = dispatch), `type` 0/3 = increase, 1/2 = decrease, qty 0 → **503**, over-dispatch → **503**,
@@ -83,8 +81,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a huma
 - API tests (pytest + requests or node:test): EP/BVA on **every** input with **one invalid value per test**, rule
   rejections (BR-1, BR-4), repeated identical request (document: Dolibarr creates duplicates — no idempotency key),
   **read-back** of the shared record (`GET /products/{id}` stock / `GET /stockmovements`) after success **and** after rejection,
-  DEF-01 scenario as an API test (expected behaviour), endpoint weaknesses (EW-01 503, no idempotency, swapped dates DEF-03).
-- Add `api-tests` job to `ci.yml` (service containers or docker compose) and add it to `quality-gate.needs`.
+  D-01 scenario as an API test (expected behaviour), endpoint weaknesses (D-03 503, no idempotency, swapped dates D-08).
+- ✅ `api-tests` job in `ci.yml`, part of `quality-gate.needs`.
 
 ## Phase 5 — Use cases + Playwright (M1: UC-03, UC-04 · M2: UC-01, UC-02) ⬜
 
@@ -95,7 +93,7 @@ movement list `product/stock/movement_list.php`.
 - UC-01 Receive (M2) · UC-02 Dispatch incl. BR-1 rejection then correction (M2)
 - UC-03 Transfer between WH-A and WH-B (M1): alt — transfer all stock; transfer with label/inventory code · exc — qty > stock; same source & target warehouse
 - UC-04 Review stock & history (M1): alt — filter by warehouse; filter by date · exc — Warehouse Viewer cannot see *Correct stock*; unknown product id
-- Add `e2e-tests` job to CI (M2) using a seeded Dolibarr service container.
+- Add `e2e-tests` job to CI (M2) — reuse the `api-tests` job steps (docker compose → setup.sh → seed.sh) then `npx playwright test`; add it to `quality-gate.needs`.
 
 ## Phase 6 — Usability & accessibility (M2) ⬜
 
@@ -123,7 +121,7 @@ movement list `product/stock/movement_list.php`.
 
 ## Phase 9 — Defects, reports, submission (both) ⬜
 
-- GitHub Issues for every defect; RCA (5 Whys + fishbone) for ≥ 2 major ones (DEF-01 done in draft; DEF-03 next); Pareto by category.
+- GitHub Issues for every defect; RCA (5 Whys + fishbone) for ≥ 2 major ones (D-01 done in draft; D-08 next); Pareto by category.
 - Test completion report: tested / not tested, deviations, open defects, residual risk per risk, **release or hold** with
   actual vs target for the 3 release criteria.
 - PDF report (scope, risk register, traceability, results per activity, area ownership, AI-use record, evidence links, per-finding root cause/severity/risk/fix)
@@ -135,7 +133,7 @@ movement list `product/stock/movement_list.php`.
 
 | M1 task | Waits for |
 |---|---|
-| Blocked PR + fix PR | M2's `api-tests` / `e2e-tests` jobs in `ci.yml` (so "all tests" run) |
+| Blocked PR + fix PR | ✅ `api-tests` is in CI; still waiting for M2's `e2e-tests` job (Playwright) so "all tests" run |
 | Traceability matrix, risk register, test plan, weekly reports, completion report | M2's test IDs and results |
 | Pareto analysis | all defects from both members |
 | Final PDF + ZIP | everything |

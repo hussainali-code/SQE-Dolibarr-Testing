@@ -1,8 +1,28 @@
-# Test Basis — Dolibarr 20.0.0 · Stock Management
+# White-box Test Basis — code-level refinement (Member 1)
 
-> **Status:** draft by 24i-3029 — to be reviewed and confirmed by 24i-3073 (shared document).
-> Every statement below is traced to the **source code** of the baseline (file:line) or recorded as an
-> **assumption (A-x)** with its justification, as required by section 1 of the project brief.
+> The **team test basis** is [docs/test-plan/test-basis.md](../test-plan/test-basis.md) (FR-1..FR-9, BR-1..BR-4, roles,
+> assumptions A1–A4). This document refines it **at code level** for the white-box tests: every statement is traced to
+> `file:line` of the baseline. The table below maps the code-level IDs used in `tests/team/unit` (FR-01..FR-12) to the
+> team IDs, so the traceability matrix uses one numbering.
+
+| Code-level (unit tests) | Team test basis | Note |
+|---|---|---|
+| FR-01 receipt increases stock | FR-1, FR-2 | |
+| FR-02 movement journaled | FR-3 | |
+| FR-03 AWP recalculation | — (white-box only) | proposed **FR-10** for the team basis |
+| FR-04 qty 0 rejected by the API | FR-4, BR-1 | |
+| FR-05 invalid ids / unknown product | FR-4 | |
+| FR-06 dispatch ≤ stock decreases | FR-5 | |
+| FR-07 over-dispatch rejected, rolled back | FR-6, FR-7 | |
+| FR-08 negative stock allowed by option | BR-2 rules R4/R5 | |
+| FR-09 empty stock line removed | BR-3 IN_STOCK → EMPTY | |
+| FR-10 permission | FR-8, BR-4 | see D-02 |
+| FR-11 services not stock-managed | — (white-box only) | condition A of BR-2 below |
+| FR-12 atomicity (rollback on any failure) | FR-6 / FR-9 (no partial or phantom write) | |
+| BR-1 here: \|q\| ≤ stock (boundary at the balance) | BR-2 C3 + BVA balance−1/balance/balance+1; BR-1 qty ≠ 0 | team BR-1 also has the assumed upper limit A1 (999 999) |
+| BR-2 here: A ∧ B ∧ C | BR-2: B = C1 (`qty<0`), C = C2 (negative disabled) | code adds **A** = product is stock-managed (`type ≠ service ∨ STOCK_SUPPORTS_SERVICES`), which the team table assumes true |
+| BR-3 here: NONE / POSITIVE / NEGATIVE | BR-3: EMPTY / IN_STOCK / NEGATIVE | NONE = no row in `llx_product_stock` (EMPTY in the team basis) |
+| BR-4 | BR-4 | |
 
 ## 1. System under test
 
@@ -52,7 +72,7 @@ mouvementstock.class.php:449) and then **writes** it (decrease). Both append to 
 | FR-07 | 2 | With negative stock disabled, a dispatch of *q > stock* is refused (code −8, explanatory message), the transaction is rolled back and the stock is unchanged. | :420-456 |
 | FR-08 | 2 | With negative stock enabled, a dispatch beyond the stock is accepted (stock may become negative). | :420 |
 | FR-09 | 2 | When a dispatch brings the stock line to 0 the empty line is removed. | :617-624 |
-| FR-10 | 1,2 | Only users holding the right *stock → creer* can record a movement (API answers 403 otherwise). | api_stockmovements.class.php:178 |
+| FR-10 | 1,2 | Only users holding the movement-creation right can record a movement (API answers 403 otherwise). Code checks 1002 instead of 1005 → D-02. | api_stockmovements.class.php:178 |
 | FR-11 | 1,2 | Services are not stock-managed unless `STOCK_SUPPORTS_SERVICES` is set (no stock line written). | :292-295 |
 | FR-12 | 1,2 | All writes of one movement are atomic: any failure (SQL, trigger, lot, kit component) rolls back the whole movement. | :651-659 |
 
@@ -62,22 +82,20 @@ mouvementstock.class.php:449) and then **writes** it (decrease). Both append to 
 |---|---|---|---|
 | **BR-1** | **Boundary / limit** | A stock decrease of *q* from warehouse *W* is accepted only if *q ≤ stock(P,W)*. Boundary at *q = stock*: test stock−1, stock, stock+1. (Per-lot equivalent for lot products.) API: *qty ≠ 0* (boundary −1 / 0 / +1). | :449 `real < abs($qty)` ; api :182 |
 | **BR-2** | **Decision ≥ 2 Boolean conditions** | The sufficiency check is applied iff **A ∧ B ∧ C** — A: stock managed (`type ≠ service ∨ STOCK_SUPPORTS_SERVICES`), B: decrease (`qty < 0`), C: negative stock not allowed (`¬STOCK_ALLOW_NEGATIVE_TRANSFER`). The movement is rejected iff the check applies **and** D: line exists ∧ (real empty ∨ real < \|q\|). | :293, :420, :449 |
-| **BR-3** | **Change of state** | State of the stock line (P,W): **NONE → POSITIVE** (receipt, line inserted), **POSITIVE → POSITIVE** (receipt / partial dispatch), **POSITIVE → NONE** (dispatch of all, line deleted), **POSITIVE → NEGATIVE** only if negative stock allowed, **NONE → NEGATIVE** must be refused when negative stock is disabled (see DEF-01). | :563-575, :617-624 |
-| **BR-4** | Permission | Recording a movement requires *stock → creer*; reading requires *stock → lire*. | api :178, :103 |
+| **BR-3** | **Change of state** | State of the stock line (P,W): **NONE → POSITIVE** (receipt, line inserted), **POSITIVE → POSITIVE** (receipt / partial dispatch), **POSITIVE → NONE** (dispatch of all, line deleted), **POSITIVE → NEGATIVE** only if negative stock allowed, **NONE → NEGATIVE** must be refused when negative stock is disabled (see D-01). | :563-575, :617-624 |
+| **BR-4** | Permission | **Expected (team basis):** recording a movement requires right 1005 *Create/modify stock movements* (`stock → mouvement → creer`). **Actual code:** `post()` checks right 1002 `stock → creer` (*Create/Modify stocks* = warehouses) — defect **D-02** (found by the API tests, pinned by UT-172). Reading checks 1001 `stock → lire`. | api :178, :103; modStock.class.php:127-156 |
 
-## 5. User roles (test accounts)
+## 5. User roles
 
-| Role | Dolibarr rights | Allowed | Denied |
-|---|---|---|---|
-| **Stock Manager** (`sqe_manager`) | Products: read · Stock: read, create/modify movements | view stock, receive, dispatch, correct stock | — |
-| **Warehouse Viewer** (`sqe_viewer`) | Products: read · Stock: read | view stock and movement list | receive, dispatch, correct stock (UI button hidden / API 403) |
+Team roles (created by `scripts/setup.sh`): **Stock Manager** = `admin`; **Warehouse Clerk** = `operator`
+(rights 31, 1001, 1004, 1005). Unit tests use the same right names through `grantRights()`.
 
-## 6. Assumptions (justified)
+## 6. Code-level assumptions (in addition to team A1–A4)
 
 | ID | Assumption | Justification |
 |---|---|---|
 | A-1 | Negative stock is **disabled** in the test environment. | Dolibarr default (constant absent = 0); matches the example scenario of the brief. |
 | A-2 | Lot/serial module (`productbatch`) is **disabled** in the running test instance; lot branches are still unit-tested because they are part of the critical function. | Keeps E2E/API data simple; unit tests cover the code. |
-| A-3 | NONE → NEGATIVE should be refused when negative stock is disabled. | The option label "allow negative stock" says stock must not go below 0; the code comment at :418 "Check if stock is enough when qty is < 0" states the intent. The observed behaviour violates it → DEF-01. |
-| A-4 | The API docblock is the specification of `POST /stockmovements` (`dlc` = eat-by, `dluo` = sell-by). | It is the published contract shown in the API explorer → DEF-03 when code differs. |
-| A-5 | A client error (qty 0) should be HTTP 4xx, not 503. | RFC 9110: 503 means the server is temporarily unable to handle the request → endpoint weakness EW-01. |
+| A-3 | NONE → NEGATIVE should be refused when negative stock is disabled. | The option label "allow negative stock" says stock must not go below 0; the code comment at :418 "Check if stock is enough when qty is < 0" states the intent. The observed behaviour violates it → D-01. |
+| A-4 | The API docblock is the specification of `POST /stockmovements` (`dlc` = eat-by, `dluo` = sell-by). | It is the published contract shown in the API explorer → D-08 when code differs. |
+| A-5 | A client error (qty 0) should be HTTP 4xx, not 503. | RFC 9110: 503 means the server is temporarily unable to handle the request → endpoint weakness D-03. |

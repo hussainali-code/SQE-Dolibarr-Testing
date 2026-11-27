@@ -51,7 +51,7 @@ Killable ones (MT/WA) were killed by the test in the last column.
 | 12 | 834, 861, 5727 | Inc/DecrementInteger | sub-product flag 0 → ±1 | MT | no kit (component) scenario | UT-143..145 |
 | 13 | 191, 828, 855, 5707 | Inc/DecrementInteger, FalseValue | default argument values | MT | tests always passed every argument | UT-165..167 |
 | 14 | 5722-5723 | UnwrapTrim | `trim()` removed on typed quantity | MT | quantity with spaces from the form untested | UT-160 |
-| 15 | 195-196 (API) | Ternary | eat-by/sell-by conversion swapped | WA | dates never asserted → revealed **DEF-03** | UT-164 |
+| 15 | 195-196 (API) | Ternary | eat-by/sell-by conversion swapped | WA | dates never asserted → revealed **D-08** | UT-164 |
 | 16 | 200 (API) | LessThanOrEqualTo | `<= 0` → `< 0` | MT | unknown product via API untested | UT-162 |
 | 17 | 205 (API) | Concat | message prefix order | WA | message not compared | UT-171 |
 | 18 | 307, 339, 438, 450 | MethodCallRemoval | `$langs->load(...)` removed | WA | test bootstrap pre-loaded translations | bootstrap now loads only `main`; UT-168/169/134 |

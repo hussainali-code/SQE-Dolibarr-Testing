@@ -42,14 +42,14 @@ No escape hatches: no `continue-on-error`, no `|| true`; `defaults.run.shell: ba
 
 ## 4. Pull request #B — one documented fix (fails before, passes after) (required)
 
-Recommended: **fix DEF-01** as a patch applied to the baseline in CI, driven by a test.
+Recommended: **fix D-01** as a patch applied to the baseline in CI, driven by a test.
 1. Branch `fix/def-01-negative-stock`.
 2. Commit 1 — *test first*: change UT-29 to assert the **expected** behaviour (`assertSame(-8, $result)` and no
    `INSERT INTO llx_product_stock`). Push → `unit-tests` fails (**"fails before"** — screenshot).
-3. Commit 2 — *fix*: add `patches/DEF-01-negative-stock-without-line.patch` (the one-line change in
+3. Commit 2 — *fix*: add `patches/D-01-negative-stock-without-line.patch` (the one-line change in
    docs/defects/defects-found-by-unit-tests.md) and apply it in `scripts/get-dolibarr-src.sh` after checkout
    (`git -C dolibarr-src apply ../patches/*.patch`). Push → all green (**"passes after"** — screenshot).
-4. Merge the PR; close the GitHub issue of DEF-01 referencing the PR ("Fixes #n").
+4. Merge the PR; close the GitHub issue of D-01 referencing the PR ("Fixes #n").
 5. Record the change in the test completion report (deviation from baseline = local patch).
 
 (Do these two PRs **after** 24i-3073 has added the API/E2E jobs so the gate is complete.)

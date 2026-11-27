@@ -18,7 +18,7 @@
 - Python 3 (`python3 --version`)
 - Node.js 20+ (`node --version`)
 - PHP 8.2 + Composer (for unit/mutation tests)
-- k6 (`brew install k6` on Mac)
+- k6 and OWASP ZAP run from Docker images (no install needed)
 
 ### 2. Clone & Configure
 
@@ -76,18 +76,19 @@ bash ../accessibility/a11y-fix.sh apply   # fix the Correct stock form
 AXE_LABEL=after npx playwright test       # "after": all pass
 npx playwright show-report ../../../build/playwright-report
 
+# Security (Member 2): ZAP passive scan during Playwright run + dependency audit
+bash tests/team/security/zap-passive.sh            # -> tests/team/security/zap-report.html
+python tests/team/security/dependency_audit.py     # Dolibarr bundled libs vs OSV
+pip install pip-audit && pip-audit -r tests/team/api/requirements.txt
+
+# Performance + recovery (Member 2): k6 via Docker (grafana/k6:2.4.0)
+VUS=1 LABEL=1vu-run1 bash tests/team/performance/k6-run.sh    # also 1vu-run2, 5vu-run1, 5vu-run2
+python -m pytest tests/team/performance -v                    # stops/pauses the DB on purpose
+
 # Mutation testing (Member 1)
 vendor/bin/infection --threads=4
 open build/logs/infection.html
 
-# Performance tests (Member 2)
-source .env
-k6 run --vus 1 --duration 60s \
-  -e DOLI_BASE_URL=$DOLI_BASE_URL \
-  -e DOLAPIKEY=$DOLAPIKEY \
-  -e PRODUCT_ID=$PRODUCT_ID \
-  -e WAREHOUSE_ID=$WAREHOUSE_ID \
-  tests/team/performance/stock-load.js
 ```
 
 ### 7. Reset Between Runs

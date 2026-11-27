@@ -273,12 +273,22 @@ jobs:
       - name: Run API tests (EP/BVA, decision table, state transition, access control)
         run: python -m pytest
 
+      - name: Failure-and-recovery tests (stop / pause the database)
+        run: python -m pytest tests/team/performance -v --junitxml=build/logs/recovery-junit.xml
+
+      - name: Audit our own Python test dependencies
+        run: |
+          pip install pip-audit
+          pip-audit -r tests/team/api/requirements.txt
+
       - name: Upload API test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: api-test-report
-          path: build/logs/api-junit.xml
+          path: |
+            build/logs/api-junit.xml
+            build/logs/recovery-junit.xml
 
   # ═══════════════════════════════════════════════════════
   #  QUALITY GATE — Block PR if any job fails

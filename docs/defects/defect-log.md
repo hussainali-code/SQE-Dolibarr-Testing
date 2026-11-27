@@ -15,6 +15,11 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 | D-06 | List/read query parameters out of range are not rejected | Trivial | P4 | Input validation | AT-GEN limit, page, sortorder, includestockdata | R03 | Open | Won't fix — no harm found | # |
 | D-07 | Correct-stock form inputs have no labels (axe `label`, critical) | Major | P2 | UI / accessibility | AXE-01 | R10 | Fixed in our build (`a11y-fix.sh`), verified by AXE-01 after | Fix | # |
 | D-08 | BR-2 error message does not say how many units are available | Minor | P3 | UI / usability | E2E-UC2-E1 | R10 | Open | Defer | # |
+| D-09 | Lost update: concurrent movements overwrite the stock balance; first concurrent receipts fail with duplicate key | Critical | P1 | Code logic (concurrency) | k6 integrity check, AT-10 | R02, R06 | Open | Defer (upstream) — fix proposed | # |
+| D-10 | DB outage answered with HTTP 202 + HTML page instead of 503 | Major | P2 | API contract | REC-01b | R05, R06 | Open | Defer (upstream) | # |
+| D-11 | No idempotency: retry after a timeout duplicates the movement | Major | P2 | API contract | REC-02b | R06 | Open | Won't fix upstream — clients must read back (documented) | # |
+| D-12 | Vulnerable bundled libraries (Swagger-UI 2.2.10, TCPDF 6.3.2, PhpSpreadsheet 1.12.0) and PHP 8.2.7 | Major | P2 | Security / dependencies | dependency audit, ZAP | R11 | Open | Defer (upstream) | # |
+| D-13 | API sends `Access-Control-Allow-Origin: *`; no CSP; version headers exposed | Minor | P3 | Security / configuration | ZAP passive | R09 | Open | Defer (config change in production) | # |
 
 ---
 
@@ -102,14 +107,37 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 **Corrective:** `tests/team/accessibility/a11y-fix.sh` adds `<label for>` (diff in `stockcorrection-labels.diff`). After: 0 critical, UC tests unchanged.
 **Preventive:** AXE-01 in CI fails on any critical axe violation (EC-6).
 
+## D-09 — Lost update under concurrent stock movements
+
+**Severity:** Critical · **Priority:** P1 · **Tests:** k6 `lost_writes` threshold, `test_AT10_concurrent_receipts_keep_balance_consistent`
+**Steps:** 10 clients send `POST /stockmovements {"qty":1}` for the same product and warehouse at the same moment, 3 times.
+**Expected:** balance = number of accepted requests = sum of history. **Actual:** 23 accepted, 23 history rows, **balance 9**. Some first requests fail with `Duplicate entry '313-1' for key` (503).
+**Root cause (5 Whys)**
+1. Why is the balance lower than the history? Some `UPDATE`s wrote a stale value.
+2. Why stale? `_create()` reads `reel` with a plain `SELECT` (line 514) and writes `SET reel = <old> + qty` (line 565): read-modify-write.
+3. Why do two requests read the same value? MariaDB's REPEATABLE READ gives each transaction a snapshot; without `FOR UPDATE` the row is not locked.
+4. Why does nobody notice? Each request succeeds alone; the error only shows with parallel writers.
+5. Why not tested? Upstream tests are single-user; no load or integrity check.
+**Fishbone:** Code (non-atomic update) · Test (no concurrency tests) · Environment (multi-user use).
+**Corrective:** `UPDATE llx_product_stock SET reel = reel + qty …` and `INSERT … ON DUPLICATE KEY UPDATE`; or `SELECT … FOR UPDATE`.
+**Preventive:** keep the k6 integrity threshold (`lost_writes == 0`) and AT-10 in the test suite.
+
+## D-10 / D-11 — Outage and retry behaviour
+
+D-10: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). D-11: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
+
+## D-12 / D-13 — Security findings
+
+See `docs/security/security-report.md` §3–§6.
+
 ## Pareto (update at the end)
 
 | Category | Count | Cumulative % |
 |---|---|---|
-| Input validation | 2 (D-05, D-06) | 33 % |
-| API contract | 1 (D-03) | 50 % |
-| Security / info disclosure | 1 (D-04) | 67 % |
-| Code logic | 1 (D-01) | 83 % |
+| Input validation | 2 (D-05, D-06) | |
+| API contract | 3 (D-03, D-10, D-11) | |
+| Security | 3 (D-04, D-12, D-13) | |
+| Code logic | 2 (D-01, D-09) | |
 | Permissions | 1 (D-02) | |
 | UI / accessibility & usability | 2 (D-07, D-08) | |
 

@@ -3,17 +3,15 @@
 
 # Composer
 vendor/
-composer.lock
 
 # Node
 node_modules/
 package-lock.json
 
 # Build / generated outputs (commit reports to docs/ instead)
-build/logs/*.xml
-build/logs/*.json
-build/logs/*.txt
-build/playwright-report/
+# All generated output (coverage, mutation, reports). Evidence you want to submit is copied
+# on purpose into docs/evidence/ (see README).
+build/
 
 # macOS
 .DS_Store
@@ -25,3 +23,6 @@ build/playwright-report/
 
 # Dolibarr source (referenced as submodule, not committed)
 dolibarr-src/
+
+# PHPUnit cache
+.phpunit.result.cache

@@ -1,24 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHPUnit configuration — SE3002 SQE (Member 1: 24i-3029)
+  Unit tests of the REAL Dolibarr 20.0.0 stock-movement business logic.
+  Branch coverage needs Xdebug:  run: composer test:coverage
+  (PCOV only measures lines, so it cannot prove 100 % BRANCH coverage.)
+-->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="tests/team/unit/bootstrap.php"
+         cacheDirectory="build/.phpunit.cache"
          colors="true"
+         executionOrder="random"
          failOnWarning="true"
-         failOnRisky="true">
+         failOnRisky="true"
+         beStrictAboutOutputDuringTests="true"
+         displayDetailsOnTestsThatTriggerWarnings="true">
 
     <testsuites>
-        <testsuite name="Stock Unit Tests">
+        <testsuite name="stock-unit">
             <directory suffix="Test.php">tests/team/unit</directory>
         </testsuite>
     </testsuites>
 
-    <coverage>
+    <!-- Files that contain the business-logic functions in scope.
+         The gate (tests/team/unit/coverage_gate.php) then checks the individual METHODS in scope. -->
+    <source>
         <include>
-            <directory suffix=".php">dolibarr-src/htdocs/product/stock/class</directory>
+            <file>dolibarr-src/htdocs/product/stock/class/mouvementstock.class.php</file>
+            <file>dolibarr-src/htdocs/product/stock/class/api_stockmovements.class.php</file>
+            <file>dolibarr-src/htdocs/product/class/product.class.php</file>
         </include>
+    </source>
+
+    <coverage pathCoverage="true">
         <report>
             <clover outputFile="build/logs/clover.xml"/>
             <html outputDirectory="build/logs/html-coverage"/>
+            <php outputFile="build/logs/coverage.cov"/>
+            <xml outputDirectory="build/logs/coverage-xml"/>
             <text outputFile="build/logs/coverage.txt" showOnlySummary="true"/>
         </report>
     </coverage>
@@ -26,5 +45,4 @@
     <logging>
         <junit outputFile="build/logs/junit.xml"/>
     </logging>
-
 </phpunit>

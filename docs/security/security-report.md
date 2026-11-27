@@ -1,4 +1,6 @@
-# Defensive Security Assessment (Member 2 — 24i-3073)
+# Defensive Security Assessment
+
+**Owner: 24i-3029 (Member 1)** — area-3 split agreed on 2026-11-27. The first version of the scripts and this report was drafted by 24i-3073 (Member 2) before the split; see the handover notes in §7. The owner re-runs every check and replaces the evidence with their own.
 
 Local copy only (Docker, synthetic data, test accounts `admin` / `operator`). Techniques: passive inspection (OWASP ZAP passive), source/configuration review, normal application actions (Playwright, API tests). No active scanning or exploitation.
 
@@ -96,3 +98,17 @@ All are upstream defects (triage: **Defer + report upstream**). Linked to new ri
 | S-3 | Version disclosure (PHP, Restler) | Trivial | default headers | remove `X-Powered-By` | R09 |
 | S-4 | Session cookie without `Secure` over HTTP | Minor (local) | HTTPS not forced | `$dolibarr_main_force_https=1` in prod | R09 |
 | S-5 | Vulnerable bundled libraries (Swagger-UI, TCPDF, PhpSpreadsheet, PHP 8.2.7) | Major | old vendored copies, no lock file | upgrade / disable explorer | R11 |
+
+## 7. Handover notes (24i-3073 → 24i-3029)
+
+What exists and how to take it over:
+
+| Item | File | Status | What the owner still has to do |
+|---|---|---|---|
+| Browser access matrix (8 decisions, 2 roles) | `tests/team/e2e/access-matrix.spec.js` (writes `build/logs/access-matrix.json`, screenshots attached in the Playwright report) | 8/8 pass | Re-run, check each expected decision against your role definitions, take the screenshots |
+| API permission tests | `tests/team/api/test_access_control.py` | stays with **24i-3073** (area 2, API testing); reuse its results in §2 | – |
+| ZAP passive scan | `tests/team/security/zap-passive.sh` (ZAP 2.17.0 in Docker, proxies the Playwright run) | script works; **no report committed** | Run it yourself, commit `tests/team/security/zap-report.html`, update §3 with your numbers (or use ZAP Desktop and export) |
+| Dependency audit | `tests/team/security/dependency_audit.py` (COPYRIGHT → OSV), plus `pip-audit` / `npm audit` | works | Re-run, check the advisories you report, take screenshots |
+| Controls review (§4) | this file | written from source lines cited | Open each cited source line and confirm in your own words |
+| Defects | D-02, D-04 (API side, found by 24i-3073), **D-14**, **D-15** (security) | drafted in `docs/defects/defect-log.md` | Raise GitHub issues for D-14/D-15 |
+

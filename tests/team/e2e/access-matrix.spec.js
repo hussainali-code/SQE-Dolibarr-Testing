@@ -1,4 +1,5 @@
 // Security — access matrix for the two roles (BR-4, FR-8), checked through the browser.
+// Owner: 24i-3029 (security, area 3a). First version drafted by 24i-3073; see docs/security/security-report.md §7.
 // Each row: role, action, expected, observed, evidence (screenshot attached to the report).
 // The full table is also written to build/logs/access-matrix.json for the report.
 const fs = require('fs');

@@ -74,14 +74,14 @@ pip install -r tests/team/api/requirements.txt
 python tests/team/data-generator/generator.py   # OpenAPI spec -> EP classes + 3-point BVA
 python -m pytest                                # report: build/logs/api-junit.xml
 
-# --- Member 2: Playwright E2E — use cases, keyboard, access matrix, axe-core
+# --- Member 2: Playwright E2E — use cases UC1/UC2, keyboard, axe-core (access matrix spec: security, 24i-3029)
 cd tests/team/e2e && npm install && npx playwright install chromium
 npx playwright test                       # "before": AXE-01 fails on purpose (critical label issue D-07)
 bash ../accessibility/a11y-fix.sh apply   # fix the Correct stock form
 AXE_LABEL=after npx playwright test       # "after": all pass
 npx playwright show-report ../../../build/playwright-report
 
-# --- Member 2: security: ZAP passive scan during Playwright run + dependency audit
+# --- Member 1 (security, area 3a): ZAP passive scan during Playwright run + dependency audit
 bash tests/team/security/zap-passive.sh            # -> tests/team/security/zap-report.html
 python tests/team/security/dependency_audit.py     # Dolibarr bundled libs vs OSV
 pip install pip-audit && pip-audit -r tests/team/api/requirements.txt

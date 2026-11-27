@@ -30,7 +30,8 @@ Risk score = likelihood × impact (see risk register). The score decides techniq
 |---|---|
 | Static analysis (SonarQube), white-box unit tests, mutation testing, CI quality gate | M1 — 24i-3029 |
 | OpenAPI spec, test-data generator, API & integration tests | M2 — 24i-3073 |
-| Use cases + Playwright E2E, accessibility, security, performance & recovery | M2 — 24i-3073 |
+| Use cases UC1/UC2 + Playwright E2E, usability & accessibility, performance & recovery | M2 — 24i-3073 |
+| Use cases UC-03/UC-04, defensive security (browser access matrix, ZAP passive, dependency audit) | M1 — 24i-3029 (area-3 split agreed 2026-11-27) |
 | Test plan, risk register, traceability, defects, weekly reports, completion report | Both |
 
 ## 4. Environment

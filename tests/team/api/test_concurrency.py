@@ -4,7 +4,7 @@ AT-10 — concurrent receipts on the same product (FR-2, FR-9, risk R02).
 N clients send receipts of 1 unit at the same moment. Afterwards the balance must equal the
 number of accepted requests AND the sum of the movement history (no lost or extra writes).
 
-Known defect D-09: MouvementStock::_create() reads `reel` with a plain SELECT and writes
+Known defect D-11: MouvementStock::_create() reads `reel` with a plain SELECT and writes
 `reel = <old> + qty`, so concurrent writers overwrite each other (lost update). The race does
 not happen on every run, so the xfail is not strict.
 """
@@ -16,7 +16,7 @@ CLIENTS = 10
 ROUNDS = 3
 
 
-@pytest.mark.xfail(reason="D-09: lost update under concurrent writes (race in _create())", strict=False)
+@pytest.mark.xfail(reason="D-11: lost update under concurrent writes (race in _create())", strict=False)
 def test_AT10_concurrent_receipts_keep_balance_consistent(api, fresh_product, warehouse_id):
     def one(i):
         return api.move(fresh_product, warehouse_id, 1, f"AT-10 client {i}").status_code

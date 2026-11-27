@@ -33,9 +33,9 @@
 
 **Interpretation** *(to write after the runs)*: compare p95 at 1 and 5 users with the limit; check that run1 and run2 agree; explain the lost writes.
 
-> Script validation, not part of the results: a 15 s smoke run at 5 users gave p95 ≈ 18–22 ms and 0 % failures, but the integrity check found **3 and 16 lost writes**: 110 movements were recorded but the balance was 107 / 94. This is defect **D-09**.
+> Script validation, not part of the results: a 15 s smoke run at 5 users gave p95 ≈ 18–22 ms and 0 % failures, but the integrity check found **3 and 16 lost writes**: 110 movements were recorded but the balance was 107 / 94. This is defect **D-11**.
 
-## 4. Concurrency finding — D-09 lost update (Critical)
+## 4. Concurrency finding — D-11 lost update (Critical)
 
 `MouvementStock::_create()` (`mouvementstock.class.php:514-565`) reads `SELECT rowid, reel FROM llx_product_stock` **without** `FOR UPDATE`, then writes `UPDATE … SET reel = <old reel + qty>`. Two requests that read at the same time both write "old + 1", so one receipt disappears from the balance while its history row stays. When the stock row does not exist yet, simultaneous requests all try to `INSERT` it, and the extra ones fail with `Duplicate entry … for key` (HTTP 503).
 
@@ -50,8 +50,8 @@ Automated in `tests/team/performance/test_recovery.py`. Run it with `python -m p
 | Test | Failure injected | Persisted state after failure | Restore + retry | Final state | Result |
 |---|---|---|---|---|---|
 | REC-01 | DB **stopped** before the write | stock 10 (unchanged), no history row | `docker start`, wait until the API answers, retry once | stock 15, exactly 1 row with the label | **pass** |
-| REC-01b | same | API answered **HTTP 202 "Accepted"** with an HTML maintenance page | – | – | xfail → **D-10** (should be 503; a 2xx misleads clients into thinking the write may have worked) |
+| REC-01b | same | API answered **HTTP 202 "Accepted"** with an HTML maintenance page | – | – | xfail → **D-12** (should be 503; a 2xx misleads clients into thinking the write may have worked) |
 | REC-02 | DB **paused** during the write (client times out after 5 s) | write **committed later**, after unpause (1 row, stock 15) | read back first; retry only if nothing was written | stock 15, 1 row | **pass** (safe client) |
-| REC-02b | same, naive client retries blindly | – | blind retry | 2 rows, stock 20 | xfail → **D-11** (no idempotency key, so a duplicate on retry) |
+| REC-02b | same, naive client retries blindly | – | blind retry | 2 rows, stock 20 | xfail → **D-13** (no idempotency key, so a duplicate on retry) |
 
 **Conclusion:** Dolibarr never leaves a half-written movement: each write is all or nothing in one transaction. However, a client cannot tell from the answer whether the write happened, because of the 202 on outage and the late commit after a timeout. The API has no idempotency key, so clients must read back before retrying.

@@ -30,7 +30,7 @@ const HOLD_S = Number(__ENV.HOLD_S || 60);
 const LABEL = __ENV.LABEL || `${VUS}vu`;
 
 const unexpectedFailures = new Rate('unexpected_failures');
-const lostWrites = new Counter('lost_writes');   // history rows whose qty is missing from the balance (D-09)
+const lostWrites = new Counter('lost_writes');   // history rows whose qty is missing from the balance (D-11)
 const HEADERS = { DOLAPIKEY: KEY, 'Content-Type': 'application/json', Accept: 'application/json' };
 
 export const options = {
@@ -83,7 +83,7 @@ export default function (data) {
 }
 
 // Read-back after the run (integrity check): the balance must equal the sum of all movements
-// recorded for the product. A difference means concurrent writes were lost (defect D-09).
+// recorded for the product. A difference means concurrent writes were lost (defect D-11).
 export function teardown(data) {
   const p = http.get(`${BASE}/api/index.php/products/${data.productId}`, { headers: HEADERS, tags: { name: 'teardown' } });
   const h = http.get(`${BASE}/api/index.php/stockmovements?sqlfilters=(t.fk_product:=:${data.productId})&limit=100000`,

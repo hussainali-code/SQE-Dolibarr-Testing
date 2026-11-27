@@ -92,7 +92,7 @@ def test_REC01_db_down_before_write_then_retry(api, stocked_product):
     assert len(rows_with_label(api, product, label)) == 1, "no duplicate movement after retry"
 
 
-@pytest.mark.xfail(reason="D-10: during a DB outage the API answers 202 Accepted (HTML page) "
+@pytest.mark.xfail(reason="D-12: during a DB outage the API answers 202 Accepted (HTML page) "
                           "instead of 503", strict=True)
 def test_REC01b_db_down_returns_503(api, stocked_product):
     product, wh = stocked_product
@@ -130,7 +130,7 @@ def test_REC02_db_hangs_during_write_safe_retry(api, stocked_product):
     assert len(rows_with_label(api, product, label)) == 1, "exactly one movement, no duplicate"
 
 
-@pytest.mark.xfail(reason="D-11: no idempotency key — a blind retry after a timeout creates a "
+@pytest.mark.xfail(reason="D-13: no idempotency key — a blind retry after a timeout creates a "
                           "duplicate movement (+5 twice)", strict=True)
 def test_REC02b_blind_retry_after_timeout_creates_no_duplicate(api, stocked_product):
     product, wh = stocked_product

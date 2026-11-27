@@ -15,11 +15,13 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 | D-06 | List/read query parameters out of range are not rejected | Trivial | P4 | Input validation | AT-GEN limit, page, sortorder, includestockdata | R03 | Open | Won't fix — no harm found | # |
 | D-07 | Correct-stock form inputs have no labels (axe `label`, critical) | Major | P2 | UI / accessibility | AXE-01 | R10 | Fixed in our build (`a11y-fix.sh`), verified by AXE-01 after | Fix | # |
 | D-08 | BR-2 error message does not say how many units are available | Minor | P3 | UI / usability | E2E-UC2-E1 | R10 | Open | Defer | # |
-| D-09 | Lost update: concurrent movements overwrite the stock balance; first concurrent receipts fail with duplicate key | Critical | P1 | Code logic (concurrency) | k6 integrity check, AT-10 | R02, R06 | Open | Defer (upstream) — fix proposed | # |
-| D-10 | DB outage answered with HTTP 202 + HTML page instead of 503 | Major | P2 | API contract | REC-01b | R05, R06 | Open | Defer (upstream) | # |
-| D-11 | No idempotency: retry after a timeout duplicates the movement | Major | P2 | API contract | REC-02b | R06 | Open | Won't fix upstream — clients must read back (documented) | # |
-| D-12 | Vulnerable bundled libraries (Swagger-UI 2.2.10, TCPDF 6.3.2, PhpSpreadsheet 1.12.0) and PHP 8.2.7 | Major | P2 | Security / dependencies | dependency audit, ZAP | R11 | Open | Defer (upstream) | # |
-| D-13 | API sends `Access-Control-Allow-Origin: *`; no CSP; version headers exposed | Minor | P3 | Security / configuration | ZAP passive | R09 | Open | Defer (config change in production) | # |
+| D-11 | Lost update: concurrent movements overwrite the stock balance; first concurrent receipts fail with duplicate key | Critical | P1 | Code logic (concurrency) | k6 integrity check, AT-10 | R02, R06 | Open | Defer (upstream) — fix proposed | # |
+| D-12 | DB outage answered with HTTP 202 + HTML page instead of 503 | Major | P2 | API contract | REC-01b | R05, R06 | Open | Defer (upstream) | # |
+| D-13 | No idempotency: retry after a timeout duplicates the movement | Major | P2 | API contract | REC-02b | R06 | Open | Won't fix upstream — clients must read back (documented) | # |
+| D-14 | Vulnerable bundled libraries (Swagger-UI 2.2.10, TCPDF 6.3.2, PhpSpreadsheet 1.12.0) and PHP 8.2.7 | Major | P2 | Security / dependencies | dependency audit, ZAP | R11 | Open | Defer (upstream) | # |
+| D-15 | API sends `Access-Control-Allow-Origin: *`; no CSP; version headers exposed | Minor | P3 | Security / configuration | ZAP passive | R09 | Open | Defer (config change in production) | # |
+| D-09 | `Product::correct_stock()` (UI *Correct stock*) reports success when no movement was recorded | Minor | P3 | Code logic | UT-106 (M1) | R02 | Open | Defer (upstream) | # |
+| D-10 | API `POST /stockmovements` stores eat-by (`dlc`) and sell-by (`dluo`) dates swapped vs its documented contract | Major | P2 | API contract | UT-164 (M1) | R03 | Open | Defer (upstream) | # |
 
 ---
 
@@ -107,7 +109,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 **Corrective:** `tests/team/accessibility/a11y-fix.sh` adds `<label for>` (diff in `stockcorrection-labels.diff`). After: 0 critical, UC tests unchanged.
 **Preventive:** AXE-01 in CI fails on any critical axe violation (EC-6).
 
-## D-09 — Lost update under concurrent stock movements
+## D-11 — Lost update under concurrent stock movements
 
 **Severity:** Critical · **Priority:** P1 · **Tests:** k6 `lost_writes` threshold, `test_AT10_concurrent_receipts_keep_balance_consistent`
 **Steps:** 10 clients send `POST /stockmovements {"qty":1}` for the same product and warehouse at the same moment, 3 times.
@@ -122,11 +124,11 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 **Corrective:** `UPDATE llx_product_stock SET reel = reel + qty …` and `INSERT … ON DUPLICATE KEY UPDATE`; or `SELECT … FOR UPDATE`.
 **Preventive:** keep the k6 integrity threshold (`lost_writes == 0`) and AT-10 in the test suite.
 
-## D-10 / D-11 — Outage and retry behaviour
+## D-12 / D-13 — Outage and retry behaviour
 
-D-10: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). D-11: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
+D-12: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). D-13: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
 
-## D-12 / D-13 — Security findings
+## D-14 / D-15 — Security findings
 
 See `docs/security/security-report.md` §3–§6.
 
@@ -135,10 +137,20 @@ See `docs/security/security-report.md` §3–§6.
 | Category | Count | Cumulative % |
 |---|---|---|
 | Input validation | 2 (D-05, D-06) | |
-| API contract | 3 (D-03, D-10, D-11) | |
-| Security | 3 (D-04, D-12, D-13) | |
-| Code logic | 2 (D-01, D-09) | |
+| API contract | 3 (D-03, D-12, D-13) | |
+| Security | 3 (D-04, D-14, D-15) | |
+| Code logic | 2 (D-01, D-11) | |
 | Permissions | 1 (D-02) | |
 | UI / accessibility & usability | 2 (D-07, D-08) | |
+| Code logic (M1) | +1 (D-09) | |
+| API contract (M1) | +1 (D-10) | |
 
 *Add M1's unit/static-analysis defects and M2's E2E/accessibility/security/performance defects here, then re-sort and draw the bar chart.*
+
+---
+
+## D-09, D-10 — found by the unit tests (M1)
+
+Full description, reproduction steps, root cause and fix: [defects-found-by-unit-tests.md](defects-found-by-unit-tests.md).
+The unit tests also confirm D-01 (UT-29, UT-27), D-02 (UT-172) and D-03 (UT-112, UT-120) at code level.
+

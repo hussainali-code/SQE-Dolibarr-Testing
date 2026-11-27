@@ -1,281 +1,155 @@
-name: SQE CI Pipeline — Dolibarr Stock Management
+# ============================================================================
+#  SQE CI quality gate — Dolibarr 20.0.0 Stock Management (SE3002)
+#  Runs on every pull request to main (and on pushes to main).
+#  Merge is blocked by branch protection requiring the "quality-gate" check.
+#
+#  NO ESCAPE HATCHES: no continue-on-error, no "|| true".
+#  Every `run:` uses `shell: bash` (= bash -eo pipefail) so a failing command
+#  inside a pipe (e.g. `infection ... | tee log`) still fails the step.
+#
+#  Owner of this file: 24i-3029 (Member 1 — static analysis, white-box, mutation, CI)
+#  Member 2 (24i-3073) adds the `api-tests` and `e2e-tests` jobs and lists them
+#  in quality-gate.needs (see docs/ci/ci-pipeline.md).
+# ============================================================================
+name: SQE CI quality gate
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
+    branches: [main]
+  push:
+    branches: [main]
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PHP_VERSION: '8.2'
 
 jobs:
-
-  # ═══════════════════════════════════════════════════════
-  #  JOB 1: PHP Unit Tests + Code Coverage
-  # ═══════════════════════════════════════════════════════
+  # -------------------------------------------------------------------------
+  # 1. White-box unit tests + 100 % statement/branch coverage gate
+  # -------------------------------------------------------------------------
   unit-tests:
-    name: Unit Tests & Coverage
+    name: Unit tests + coverage gate
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Checkout Dolibarr source (submodule / sparse)
-        run: |
-          git clone --depth=1 --filter=blob:none --sparse \
-            https://github.com/Dolibarr/dolibarr.git dolibarr-src
-          cd dolibarr-src
-          git sparse-checkout set htdocs/product/stock
+      - name: Fetch Dolibarr baseline (tag 20.0.0 @ 697bf019)
+        run: bash scripts/get-dolibarr-src.sh
 
-      - name: Setup PHP 8.2 with PCOV coverage
+      - name: Set up PHP with Xdebug (branch coverage needs Xdebug, PCOV is line-only)
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: pdo, pdo_mysql, mbstring, intl, xml
-          coverage: pcov
-          tools: composer
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, intl, mysqli, xml
+          coverage: xdebug
+          tools: composer:v2
 
-      - name: Cache Composer packages
-        uses: actions/cache@v4
-        with:
-          path: vendor
-          key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
+      - name: Install test dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Install Composer dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+      - name: Run PHPUnit with path/branch coverage
+        run: XDEBUG_MODE=coverage php -d memory_limit=-1 vendor/bin/phpunit
 
-      - name: Create build directory
-        run: mkdir -p build/logs
+      - name: Coverage gate (100 % lines AND branches of the business-rule methods)
+        run: php -d memory_limit=-1 -d xdebug.mode=off tests/team/unit/coverage_gate.php build/logs/coverage.cov
 
-      - name: Run PHPUnit with coverage
-        run: |
-          vendor/bin/phpunit \
-            --coverage-clover build/logs/clover.xml \
-            --coverage-xml    build/logs/coverage-xml \
-            --log-junit       build/logs/junit.xml \
-            --coverage-text   build/logs/coverage.txt
-          cat build/logs/coverage.txt
-
-      - name: Enforce 100% branch coverage gate
-        run: |
-          # Extract branch coverage from clover.xml
-          COVERED=$(python3 -c "
-          import xml.etree.ElementTree as ET
-          tree = ET.parse('build/logs/clover.xml')
-          root = tree.getroot()
-          metrics = root.find('.//project/metrics')
-          covered = float(metrics.get('coveredconditionals', 0))
-          total   = float(metrics.get('conditionals', 1))
-          pct = covered / total * 100 if total > 0 else 100
-          print(f'{pct:.1f}')
-          ")
-          echo "Branch coverage: $COVERED%"
-          python3 -c "
-          covered = float('$COVERED')
-          if covered < 100:
-              print(f'❌ Branch coverage {covered}% is below 100% threshold')
-              exit(1)
-          print(f'✅ Branch coverage {covered}% meets threshold')
-          "
-
-      - name: Upload coverage artifacts
+      - name: Upload coverage reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-reports
-          path: build/logs/
+          path: |
+            build/logs/clover.xml
+            build/logs/junit.xml
+            build/logs/coverage.txt
+            build/logs/html-coverage/
 
-  # ═══════════════════════════════════════════════════════
-  #  JOB 2: Mutation Testing (Infection)
-  # ═══════════════════════════════════════════════════════
-  mutation-tests:
-    name: Mutation Testing
+  # -------------------------------------------------------------------------
+  # 2. Mutation testing (Infection) — MSI threshold from infection.json5
+  # -------------------------------------------------------------------------
+  mutation:
+    name: Mutation testing (Infection)
     runs-on: ubuntu-latest
     needs: unit-tests
     steps:
       - uses: actions/checkout@v4
-
-      - name: Checkout Dolibarr source
-        run: |
-          git clone --depth=1 --filter=blob:none --sparse \
-            https://github.com/Dolibarr/dolibarr.git dolibarr-src
-          cd dolibarr-src && git sparse-checkout set htdocs/product/stock
-
-      - name: Setup PHP 8.2 with PCOV
-        uses: shivammathur/setup-php@v2
+      - run: bash scripts/get-dolibarr-src.sh
+      - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: pdo, mbstring, intl, xml
-          coverage: pcov
-          tools: composer
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, intl, mysqli, xml
+          coverage: xdebug
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction
-
-      - name: Download coverage reports
-        uses: actions/download-artifact@v4
-        with:
-          name: coverage-reports
-          path: build/logs/
-
-      - name: Run Infection mutation testing
+      - name: Run Infection (fails if MSI < 90 % or covered MSI < 90 %)
         run: |
-          vendor/bin/infection \
-            --coverage=build/logs \
-            --threads=max \
-            --min-msi=80 \
-            --min-covered-msi=90 \
-            --no-interaction \
-            --logger-github \
-            2>&1 | tee build/logs/infection-output.txt
+          XDEBUG_MODE=coverage php -d memory_limit=-1 vendor/bin/infection \
+            --no-interaction --threads=4 --no-progress --logger-github \
+            | tee build/logs/infection-console.txt
 
-      - name: Upload mutation report
+      - name: Upload mutation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutation-report
+          name: mutation-reports
           path: build/logs/infection*
 
-  # ═══════════════════════════════════════════════════════
-  #  JOB 3: SonarQube Static Analysis
-  # ═══════════════════════════════════════════════════════
+  # -------------------------------------------------------------------------
+  # 3. Static analysis — SonarQube (SonarQube Cloud or self-hosted server)
+  #    Requires repository secrets SONAR_TOKEN and SONAR_HOST_URL.
+  #    The quality gate result is awaited; a red gate fails this job.
+  # -------------------------------------------------------------------------
   sonarqube:
-    name: SonarQube Analysis
+    name: SonarQube analysis + quality gate
     runs-on: ubuntu-latest
     needs: unit-tests
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Checkout Dolibarr source
-        run: |
-          git clone --depth=1 --filter=blob:none --sparse \
-            https://github.com/Dolibarr/dolibarr.git dolibarr-src
-          cd dolibarr-src && git sparse-checkout set htdocs/product/stock
+      - run: bash scripts/get-dolibarr-src.sh
 
       - name: Download coverage reports
         uses: actions/download-artifact@v4
         with:
           name: coverage-reports
-          path: build/logs/
+          path: build/logs
 
-      - name: SonarQube Scan
+      - name: SonarQube scan
         uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-        with:
-          args: >
-            -Dsonar.projectKey=dolibarr-stock
-            -Dsonar.sources=dolibarr-src/htdocs/product/stock
-            -Dsonar.php.exclusions=**/vendor/**
-            -Dsonar.php.coverage.reportPaths=build/logs/clover.xml
-            -Dsonar.php.test.reportPaths=build/logs/junit.xml
-            -Dsonar.qualitygate.wait=true
 
-  # ═══════════════════════════════════════════════════════
-  #  JOB 4: Playwright E2E Tests
-  # ═══════════════════════════════════════════════════════
-  e2e-tests:
-    name: Playwright E2E Tests
-    runs-on: ubuntu-latest
-    services:
-      dolibarr_db:
-        image: mariadb:10.11
+      - name: Wait for the SonarQube quality gate
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
         env:
-          MYSQL_ROOT_PASSWORD: rootpass
-          MYSQL_DATABASE: dolibarr
-          MYSQL_USER: dolibarr
-          MYSQL_PASSWORD: dolibarr123
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost -u root -prootpass"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=15
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
-      dolibarr_web:
-        image: dolibarr/dolibarr:20.0.0
-        ports:
-          - 8080:80
-        env:
-          DOLI_DB_HOST: dolibarr_db
-          DOLI_DB_USER: dolibarr
-          DOLI_DB_PASSWORD: dolibarr123
-          DOLI_DB_NAME: dolibarr
-          DOLI_DB_PREFIX: llx_
-          DOLI_ADMIN_LOGIN: admin
-          DOLI_ADMIN_PASSWORD: Admin@12345
-          DOLI_MODULES: modProduct,modStock
-        options: >-
-          --health-cmd="curl -f http://localhost:80/index.php || exit 1"
-          --health-interval=15s
-          --health-timeout=10s
-          --health-retries=10
-          --health-start-period=90s
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install Playwright and dependencies
-        run: |
-          cd tests/team/e2e
-          npm init -y
-          npm install --save-dev @playwright/test @axe-core/playwright
-          npx playwright install --with-deps chromium
-
-      - name: Wait for Dolibarr to be ready
-        run: |
-          echo "Waiting for Dolibarr..."
-          for i in $(seq 1 40); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo "000")
-            echo "  Attempt $i: HTTP $STATUS"
-            [ "$STATUS" = "200" ] || [ "$STATUS" = "302" ] && break
-            sleep 5
-          done
-
-      - name: Run Playwright tests
-        run: npx playwright test
-        working-directory: tests/team/e2e
-        env:
-          BASE_URL: http://localhost:8080
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: build/playwright-report/
-
-  # ═══════════════════════════════════════════════════════
-  #  QUALITY GATE — Block PR if any job fails
-  #  No escape hatches (no continue-on-error, no || true)
-  # ═══════════════════════════════════════════════════════
+  # -------------------------------------------------------------------------
+  # GATE — single required check for branch protection
+  # -------------------------------------------------------------------------
   quality-gate:
-    name: Quality Gate
+    name: quality-gate
     runs-on: ubuntu-latest
-    needs: [unit-tests, mutation-tests, sonarqube, e2e-tests]
+    needs: [unit-tests, mutation, sonarqube]
     if: always()
     steps:
-      - name: Evaluate all pipeline gates
+      - name: All upstream jobs must have succeeded
         run: |
-          echo "Unit Tests:      ${{ needs.unit-tests.result }}"
-          echo "Mutation Tests:  ${{ needs.mutation-tests.result }}"
-          echo "SonarQube:       ${{ needs.sonarqube.result }}"
-          echo "E2E Tests:       ${{ needs.e2e-tests.result }}"
-
-          FAILED=0
-          [ "${{ needs.unit-tests.result }}"     != "success" ] && FAILED=1 && echo "❌ Unit tests FAILED"
-          [ "${{ needs.mutation-tests.result }}"  != "success" ] && FAILED=1 && echo "❌ Mutation testing FAILED"
-          [ "${{ needs.sonarqube.result }}"       != "success" ] && FAILED=1 && echo "❌ SonarQube FAILED"
-          [ "${{ needs.e2e-tests.result }}"       != "success" ] && FAILED=1 && echo "❌ E2E tests FAILED"
-
-          if [ "$FAILED" = "1" ]; then
-            echo ""
-            echo "🚫 MERGE BLOCKED — Quality gate did not pass"
-            exit 1
-          fi
-
-          echo ""
-          echo "✅ All quality gates passed — merge allowed"
+          echo "unit-tests : ${{ needs.unit-tests.result }}"
+          echo "mutation   : ${{ needs.mutation.result }}"
+          echo "sonarqube  : ${{ needs.sonarqube.result }}"
+          for r in "${{ needs.unit-tests.result }}" "${{ needs.mutation.result }}" "${{ needs.sonarqube.result }}"; do
+            if [ "$r" != "success" ]; then
+              echo "::error::Quality gate FAILED — merge and deployment blocked"
+              exit 1
+            fi
+          done
+          echo "Quality gate passed"

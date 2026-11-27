@@ -1,178 +1,98 @@
 # SE3002 SQE Final Project — Dolibarr Stock Management Testing
-**Group:** 24i-3029 & 24i-3073
-**Section:** A
-**Upstream MIS:** https://github.com/Dolibarr/dolibarr
-**Baseline Commit:** `<!-- Run: git ls-remote upstream HEAD and paste hash here -->`
-**Licence:** GNU GPL v3
-**Dolibarr Version:** 20.0.0
-**Module:** Stock Management
-**Workflow 1:** Receive Stock
-**Workflow 2:** Dispatch Stock
 
----
+| | |
+|---|---|
+| **Group** | 24i-3029 & 24i-3073 · Section B |
+| **Upstream MIS** | https://github.com/Dolibarr/dolibarr (GPL-3.0-or-later) |
+| **Baseline** | tag `20.0.0` · commit **`697bf01970740a3339cd99cf055b4428fc5e051c`** (`scripts/get-dolibarr-src.sh` verifies it) |
+| **Runtime** | Docker `dolibarr/dolibarr:20.0.0` + MariaDB 10.11 |
+| **Module / workflows** | Stocks · WF1 Receive stock · WF2 Dispatch stock (shared record: `llx_product_stock.reel` per product × warehouse) |
+| **Test basis** | [docs/test-basis/test-basis.md](docs/test-basis/test-basis.md) |
 
-## Quick Start
+Our own tests live only in `tests/team/` (upstream tests are not used).
 
-### 1. Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
-- Python 3 (`python3 --version`)
-- Node.js 20+ (`node --version`)
-- PHP 8.2 + Composer (for unit/mutation tests)
-- k6 (`brew install k6` on Mac)
+## 1. Prerequisites
 
-### 2. Clone & Configure
+| Tool | Version used | Install (macOS) |
+|---|---|---|
+| Docker Desktop | 4.x | docker.com |
+| PHP | **8.2** (Dolibarr 20 + Xdebug do not support 8.6 yet) | `brew install php@8.2` |
+| Xdebug | 3.5 (branch coverage; PCOV is line-only) | `$(brew --prefix php@8.2)/bin/pecl install xdebug` |
+| Composer | 2.x | `brew install composer` |
+| PHPUnit / Infection | 11.5.58 / 0.29.14 (pinned in `composer.lock`) | `composer install` |
+| Node.js | 20+ (API/E2E — Member 2) | `brew install node` |
+| k6 | latest (performance — area 3) | `brew install k6` |
+| SonarQube | Cloud or Community (docker-compose service `sonarqube`) | — |
+
+If `php -v` shows another version: `export PATH="$(brew --prefix php@8.2)/bin:$PATH"`.
+
+## 2. Install and start
 
 ```bash
 git clone https://github.com/hussainali-code/SQE-Dolibarr-Testing.git
 cd SQE-Dolibarr-Testing
 cp .env.example .env
+bash scripts/get-dolibarr-src.sh      # source of the baseline (for unit/mutation/Sonar)
+composer install                      # PHPUnit, Infection
+bash scripts/start.sh                 # Dolibarr on http://localhost:8080
 ```
 
-### 3. Start Dolibarr
+First start only (manual, in the browser): install wizard → enable **Products** and **Stocks** →
+*Setup → Modules → Stocks*: keep "allow negative stock" **off** → *My account → API key* → put it in `.env` (`DOLAPIKEY=`)
+→ create the two test users of the test basis (Stock Manager, Warehouse Viewer).
+
+## 3. Seed and reset test data
 
 ```bash
-bash scripts/start.sh
-# or for a clean slate:
-bash scripts/reset.sh
+bash scripts/seed.sh      # synthetic warehouse + product via the REST API
+bash scripts/reset.sh     # wipe DB volumes and restart (then seed again)
 ```
 
-### 4. First-Time Manual Setup (do once after fresh start)
-
-> ⚠️ This is required the first time only. See [docs/setup-steps.md](docs/setup-steps.md) for screenshots.
-
-1. Open http://localhost:8080
-2. Complete the install wizard
-3. Enable **Products** and **Stocks** modules: Setup → Modules
-4. Disable negative stock: Setup → Products → Allow negative stock = **No**
-5. Generate API key: click your username → My Account → API key → Generate
-6. Paste the key into `.env` as `DOLAPIKEY=`
-
-### 5. Seed Test Data
+## 4. Run the tests
 
 ```bash
-bash scripts/seed.sh
-# Note the PRODUCT_ID and WAREHOUSE_ID printed — they are auto-saved to .env
+# --- Member 1: white-box unit tests (no database needed — real Dolibarr classes + scripted DB)
+composer test                     # 150 tests, ~0.2 s
+composer test:coverage            # Xdebug path coverage -> build/logs/html-coverage/index.html
+composer coverage:gate            # 100 % line + branch of the business-rule methods (same as CI)
+composer mutate                   # Infection, MSI gate 90 % -> build/logs/infection.log
+
+# --- Member 2: API / E2E / performance (see their folders)
 ```
 
-### 6. Run Tests
+## 5. Results so far (Member 1)
 
-```bash
-# Unit tests (Member 1)
-vendor/bin/phpunit
+| Gate | Target | Actual |
+|---|---|---|
+| Statement coverage — 5 business-rule methods | 100 % | **100 %** (346/346) |
+| Branch coverage — 5 business-rule methods | 100 % | **100 %** (259/259) |
+| Mutation score (MSI) | ≥ 90 % | **92.3 %** (684/742, 57 equivalent documented) |
+| Defects found | — | DEF-01 (Major), DEF-02, DEF-03 (Major), EW-01 |
 
-# Unit tests with coverage report
-composer run test:coverage
-open build/logs/html-coverage/index.html
+Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
+[mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
+[defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [AI-use record](docs/ai-use-record.md)
 
-# API tests (Member 2)
-npm test
+## 6. Area ownership
 
-# Playwright E2E tests (Member 2)
-cd tests/team/e2e && npx playwright test
-open ../../../build/playwright-report/index.html
-
-# Mutation testing (Member 1)
-vendor/bin/infection --threads=4
-open build/logs/infection.html
-
-# Performance tests (Member 2)
-source .env
-k6 run --vus 1 --duration 60s \
-  -e DOLI_BASE_URL=$DOLI_BASE_URL \
-  -e DOLAPIKEY=$DOLAPIKEY \
-  -e PRODUCT_ID=$PRODUCT_ID \
-  -e WAREHOUSE_ID=$WAREHOUSE_ID \
-  tests/team/performance/stock-load.js
-```
-
-### 7. Reset Between Runs
-
-```bash
-bash scripts/reset.sh   # wipes DB volumes and restarts
-bash scripts/seed.sh    # re-seeds test data
-```
-
----
-
-## Tool Versions
-
-| Tool | Version |
+| Area (brief §6) | Owner |
 |---|---|
-| Dolibarr ERP | 20.0.0 |
-| MariaDB | 10.11 |
-| PHP | 8.2 |
-| PHPUnit | 11.x |
-| infection/infection | 0.29.x |
-| Node.js | 20.x |
-| Playwright | 1.x |
-| @axe-core/playwright | latest |
-| k6 | latest |
-| SonarQube | Community Edition |
-| OWASP ZAP | latest |
+| (1) Static analysis, white-box, mutation, CI | 24i-3029 |
+| (2) API testing + test-data generation (OpenAPI + generator) | 24i-3073 |
+| (3a) Use cases UC-03, UC-04 + their Playwright tests · Security (access matrix, ZAP passive, dependency audit) | 24i-3029 |
+| (3b) Use cases UC-01, UC-02 + their Playwright tests · Usability/accessibility (Lighthouse, axe) · Performance & recovery (k6) | 24i-3073 |
+| Test management (plan, estimates, risk register, traceability, defects/RCA/Pareto, weekly reports, completion report) | both |
 
----
+*(Area-3 split proposed by 24i-3029 — confirm with 24i-3073.)*
 
-## Repository Structure
+## 7. Repository layout
 
 ```
-SQE-Dolibarr-Testing/
-├── .github/workflows/ci.yml     # GitHub Actions CI pipeline
-├── scripts/
-│   ├── start.sh                 # Start containers (keeps data)
-│   ├── stop.sh                  # Stop containers (keeps data)
-│   ├── reset.sh                 # Full reset (wipes DB)
-│   └── seed.sh                  # Create test warehouse + product
-├── tests/team/
-│   ├── unit/                    # PHPUnit tests (Member 1)
-│   ├── api/                     # REST API tests (Member 2)
-│   ├── e2e/                     # Playwright E2E (Member 2)
-│   ├── mutation/                # Custom mutation operators (M1)
-│   ├── security/                # ZAP findings (Member 2)
-│   ├── performance/             # k6 scripts (Member 2)
-│   ├── accessibility/           # Lighthouse / axe reports (M2)
-│   └── data-generator/          # OpenAPI + EP/BVA generator (M2)
-├── docs/
-│   ├── test-plan/               # Test plan + traceability
-│   ├── risk-register/           # Risk register
-│   ├── weekly-reports/          # Weekly progress reports
-│   └── defects/                 # RCA, Pareto (GitHub Issues)
-├── build/logs/                  # Generated reports (CI artifacts)
-├── composer.json                # PHPUnit + Infection
-├── phpunit.xml                  # PHPUnit config
-├── infection.json5              # Infection config
-├── sonar-project.properties     # SonarQube config
-├── docker-compose.yml           # Full stack
-└── .env.example                 # Environment template
+.github/workflows/ci.yml          CI quality gate (unit+coverage, mutation, SonarQube, + API/E2E by M2)
+scripts/                          get-dolibarr-src.sh, start/stop/reset/seed
+tests/team/unit/                  PHPUnit tests, bootstrap, ScriptedDB test double, coverage gate
+tests/team/mutation/              4 custom Infection operators + config generator
+tests/team/{api,data-generator,e2e,accessibility,security,performance}/
+docs/                             test basis, plan, risk register, reports, defects, AI-use record
+infection.json5                   generated — edit tests/team/mutation/generate-infection-config.php
 ```
-
----
-
-## Member Responsibilities
-
-| Area | Member |
-|---|---|
-| Static analysis (SonarQube) | 24i-3029 |
-| White-box unit testing (PHPUnit) | 24i-3029 |
-| Mutation testing (Infection) | 24i-3029 |
-| CI pipeline (GitHub Actions) | 24i-3029 |
-| API testing + data generation | 24i-3073 |
-| Playwright E2E + use cases | 24i-3073 |
-| Accessibility (Lighthouse + axe) | 24i-3073 |
-| Security (OWASP ZAP) | 24i-3073 |
-| Performance (k6) | 24i-3073 |
-| Test plan, risk register, defects, reports | Both |
-
----
-
-## CI/CD Pipeline
-
-Every pull request runs:
-1. **PHPUnit** — 100% branch coverage gate
-2. **Infection** — ≥80% mutation score gate
-3. **SonarQube** — Quality Gate pass required
-4. **Playwright E2E** — all flows must pass
-5. **Quality Gate** — blocks merge if any step fails
-
----
-
-*SE3002 Software Quality Engineering · Fall 2026*

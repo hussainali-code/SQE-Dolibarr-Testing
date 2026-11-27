@@ -69,9 +69,12 @@ pip install -r tests/team/api/requirements.txt
 python tests/team/data-generator/generator.py
 python -m pytest                      # report: build/logs/api-junit.xml
 
-# Playwright E2E tests (Member 2)
-cd tests/team/e2e && npx playwright test
-open ../../../build/playwright-report/index.html
+# Playwright E2E tests (Member 2) — use cases, keyboard, access matrix, axe-core
+cd tests/team/e2e && npm install && npx playwright install chromium
+npx playwright test                       # "before": AXE-01 fails on purpose (critical label issue D-07)
+bash ../accessibility/a11y-fix.sh apply   # fix the Correct stock form
+AXE_LABEL=after npx playwright test       # "after": all pass
+npx playwright show-report ../../../build/playwright-report
 
 # Mutation testing (Member 1)
 vendor/bin/infection --threads=4

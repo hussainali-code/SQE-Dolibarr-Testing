@@ -172,45 +172,11 @@ jobs:
             -Dsonar.qualitygate.wait=true
 
   # ═══════════════════════════════════════════════════════
-  #  JOB 4: Playwright E2E Tests
+  #  JOB 4: Playwright E2E — use cases, keyboard, access matrix, axe (Member 2)
   # ═══════════════════════════════════════════════════════
   e2e-tests:
     name: Playwright E2E Tests
     runs-on: ubuntu-latest
-    services:
-      dolibarr_db:
-        image: mariadb:10.11
-        env:
-          MYSQL_ROOT_PASSWORD: rootpass
-          MYSQL_DATABASE: dolibarr
-          MYSQL_USER: dolibarr
-          MYSQL_PASSWORD: dolibarr123
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost -u root -prootpass"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=15
-
-      dolibarr_web:
-        image: dolibarr/dolibarr:20.0.0
-        ports:
-          - 8080:80
-        env:
-          DOLI_DB_HOST: dolibarr_db
-          DOLI_DB_USER: dolibarr
-          DOLI_DB_PASSWORD: dolibarr123
-          DOLI_DB_NAME: dolibarr
-          DOLI_DB_PREFIX: llx_
-          DOLI_ADMIN_LOGIN: admin
-          DOLI_ADMIN_PASSWORD: Admin@12345
-          DOLI_MODULES: modProduct,modStock
-        options: >-
-          --health-cmd="curl -f http://localhost:80/index.php || exit 1"
-          --health-interval=15s
-          --health-timeout=10s
-          --health-retries=10
-          --health-start-period=90s
-
     steps:
       - uses: actions/checkout@v4
 
@@ -218,35 +184,51 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Playwright and dependencies
-        run: |
-          cd tests/team/e2e
-          npm init -y
-          npm install --save-dev @playwright/test @axe-core/playwright
-          npx playwright install --with-deps chromium
+      - name: Start Dolibarr + MariaDB
+        run: docker compose up -d dolibarr_db dolibarr_web
 
-      - name: Wait for Dolibarr to be ready
+      - name: Wait for Dolibarr install to finish
         run: |
-          echo "Waiting for Dolibarr..."
-          for i in $(seq 1 40); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo "000")
-            echo "  Attempt $i: HTTP $STATUS"
-            [ "$STATUS" = "200" ] || [ "$STATUS" = "302" ] && break
+          for i in $(seq 1 60); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/index.php || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then exit 0; fi
             sleep 5
           done
+          docker compose logs dolibarr_web
+          exit 1
 
-      - name: Run Playwright tests
-        run: npx playwright test
+      - name: Configure Dolibarr and seed test data
+        run: |
+          cp .env.example .env
+          bash scripts/setup.sh
+          bash scripts/seed.sh < /dev/null
+
+      - name: Install Playwright + axe-core
+        working-directory: tests/team/e2e
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Apply accessibility fix AXE-F1 (labels on Correct stock form)
+        run: bash tests/team/accessibility/a11y-fix.sh apply
+
+      - name: Run Playwright tests (gate EC-6 = 0 critical axe violations)
         working-directory: tests/team/e2e
         env:
-          BASE_URL: http://localhost:8080
+          AXE_LABEL: after
+        run: npx playwright test
 
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: build/playwright-report/
+          path: |
+            build/playwright-report/
+            build/logs/e2e-junit.xml
+            build/logs/access-matrix.json
+            build/logs/axe-*.json
 
   # ═══════════════════════════════════════════════════════
   #  JOB 5: API & Integration Tests (Member 2)

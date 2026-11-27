@@ -13,6 +13,8 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 | D-04 | Raw SQL error text returned to API clients | Major | P2 | Security / info disclosure | AT-GEN warehouse_id, movementlabel | R05, R09 | Open | Defer (upstream) | # |
 | D-05 | qty range, whole units and `type` enum are not validated | Minor | P3 | Input validation | AT-GEN qty, type | R03 | Open | Won't fix in Dolibarr (team limit A1/A4 is ours) — document | # |
 | D-06 | List/read query parameters out of range are not rejected | Trivial | P4 | Input validation | AT-GEN limit, page, sortorder, includestockdata | R03 | Open | Won't fix — no harm found | # |
+| D-07 | Correct-stock form inputs have no labels (axe `label`, critical) | Major | P2 | UI / accessibility | AXE-01 | R10 | Fixed in our build (`a11y-fix.sh`), verified by AXE-01 after | Fix | # |
+| D-08 | BR-2 error message does not say how many units are available | Minor | P3 | UI / usability | E2E-UC2-E1 | R10 | Open | Defer | # |
 
 ---
 
@@ -93,6 +95,13 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 ---
 
+## D-07 — Correct-stock form fields have no labels
+
+**Severity:** Major (WCAG 2.1 A, 1.3.1 / 4.1.2; axe impact *critical*) · **Test:** `AXE-01` · **Evidence:** `build/logs/axe-correct-stock-form-before.json` — `#nbpiece`, `#unitprice`, `input[name=label]`, `#inventorycode`.
+**Root cause:** `stockcorrection.tpl.php` prints captions in a separate `<td>` without `<label for>`; Dolibarr templates rely on visual table layout.
+**Corrective:** `tests/team/accessibility/a11y-fix.sh` adds `<label for>` (diff in `stockcorrection-labels.diff`). After: 0 critical, UC tests unchanged.
+**Preventive:** AXE-01 in CI fails on any critical axe violation (EC-6).
+
 ## Pareto (update at the end)
 
 | Category | Count | Cumulative % |
@@ -101,6 +110,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 | API contract | 1 (D-03) | 50 % |
 | Security / info disclosure | 1 (D-04) | 67 % |
 | Code logic | 1 (D-01) | 83 % |
-| Permissions | 1 (D-02) | 100 % |
+| Permissions | 1 (D-02) | |
+| UI / accessibility & usability | 2 (D-07, D-08) | |
 
 *Add M1's unit/static-analysis defects and M2's E2E/accessibility/security/performance defects here, then re-sort and draw the bar chart.*

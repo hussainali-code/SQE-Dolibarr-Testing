@@ -7,14 +7,14 @@ Status: ✅ pass · ❌ fails → defect logged (test is `xfail(strict)` until f
 
 | FR | Requirement (short) | API / integration | Unit (M1) | E2E | Status | Defect |
 |---|---|---|---|---|---|---|
-| FR-1 | Accept valid receipt, return id | AT-01, AT-GEN qty valid-positive / BVA 1, 999998, 999999 | ⏳ | ⏳ UC1 | ✅ | |
-| FR-2 | Stock + exactly qty after receipt | AT-01, AT-07, read-back in every AT-GEN case | ⏳ | ⏳ UC1 | ✅ | |
-| FR-3 | Movement logged with product, wh, qty, type, label, date, author | AT-02, AT-03 | ⏳ | ⏳ | ✅ | |
-| FR-4 | Reject qty 0 / bad ids / bad types; stock unchanged | AT-09, AT-GEN invalid-* (product_id, warehouse_id, qty, type, movementlabel) | ⏳ | ⏳ UC1 alt | ❌ | D-03, D-04, D-05 |
-| FR-5 | Accept dispatch ≤ stock, − exactly qty | AT-03, AT-05 balance-1/balance, AT-06 R2, AT-07 | ⏳ | ⏳ UC2 | ✅ | |
-| FR-6 | Reject dispatch > stock (also at 0), stock unchanged | AT-04, AT-05 balance+1, AT-06 R3, AT-07 disallowed ×3 | ⏳ | ⏳ UC2 exc | ❌ | D-01 |
-| FR-7 | Rejection message says stock is not enough | AT-04 (message), AT-04b (status) | – | ⏳ UC2 exc | ❌ (status) | D-03 |
-| FR-8 | Auth + rights 1004/1005 | AT-20 … AT-26 | ⏳ | ⏳ access matrix | ❌ | D-02 |
+| FR-1 | Accept valid receipt, return id | AT-01, AT-GEN qty valid-positive / BVA 1, 999998, 999999 | ⏳ | E2E-UC1-M, UC1-A1 | ✅ | |
+| FR-2 | Stock + exactly qty after receipt | AT-01, AT-07, read-back in every AT-GEN case | ⏳ | E2E-UC1-M, UC1-KB | ✅ | |
+| FR-3 | Movement logged with product, wh, qty, type, label, date, author | AT-02, AT-03 | ⏳ | E2E-UC1-A1 (label), UC2-M (−4 row) | ✅ | |
+| FR-4 | Reject qty 0 / bad ids / bad types; stock unchanged | AT-09, AT-GEN invalid-* (product_id, warehouse_id, qty, type, movementlabel) | ⏳ | E2E-UC1-A2, UC1-E1, UC1-E2, UC2-A2, UC2-E3 | ❌ | D-03, D-04, D-05 |
+| FR-5 | Accept dispatch ≤ stock, − exactly qty | AT-03, AT-05 balance-1/balance, AT-06 R2, AT-07 | ⏳ | E2E-UC2-M, UC2-A1 | ✅ | |
+| FR-6 | Reject dispatch > stock (also at 0), stock unchanged | AT-04, AT-05 balance+1, AT-06 R3, AT-07 disallowed ×3 | ⏳ | E2E-UC2-E1, UC2-E2 | ❌ | D-01 |
+| FR-7 | Rejection message says stock is not enough | AT-04 (message), AT-04b (status) | – | E2E-UC2-E1 (message shown) | ❌ (status) | D-03, D-08 |
+| FR-8 | Auth + rights 1004/1005 | AT-20 … AT-26 | ⏳ | ACC-01 … ACC-08 (UI allows clerk, API refuses) | ❌ | D-02 |
 | FR-9 | One request = one record, repeats not merged/lost | AT-08, history count check in every AT-GEN movement case | – | – | ✅ | |
 
 **Requirements coverage (API level):** 9 / 9 FRs have at least one executed test = **100 %**. FRs fully passing: 5 / 9 (FR-1, 2, 3, 5, 9).

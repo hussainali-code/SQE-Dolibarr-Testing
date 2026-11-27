@@ -1,6 +1,6 @@
 # SE3002 SQE Final Project — Dolibarr Stock Management Testing
 **Group:** 24i-3029 & 24i-3073
-**Section:** A
+**Section:** B
 **Upstream MIS:** https://github.com/Dolibarr/dolibarr
 **Baseline Commit:** `697bf01970740a3339cd99cf055b4428fc5e051c` (upstream tag `20.0.0`, same code as the Docker image)
 **Licence:** GNU GPL v3

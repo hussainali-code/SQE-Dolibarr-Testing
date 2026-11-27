@@ -2,7 +2,7 @@
 **Group:** 24i-3029 & 24i-3073
 **Section:** A
 **Upstream MIS:** https://github.com/Dolibarr/dolibarr
-**Baseline Commit:** `<!-- Run: git ls-remote upstream HEAD and paste hash here -->`
+**Baseline Commit:** `697bf01970740a3339cd99cf055b4428fc5e051c` (upstream tag `20.0.0`, same code as the Docker image)
 **Licence:** GNU GPL v3
 **Dolibarr Version:** 20.0.0
 **Module:** Stock Management
@@ -36,16 +36,16 @@ bash scripts/start.sh
 bash scripts/reset.sh
 ```
 
-### 4. First-Time Manual Setup (do once after fresh start)
+### 4. Configure Dolibarr (once after every fresh start / reset)
 
-> ⚠️ This is required the first time only. See [docs/setup-steps.md](docs/setup-steps.md) for screenshots.
+The Docker image installs Dolibarr automatically. The rest is scripted so every machine (and CI) gets the same baseline:
 
-1. Open http://localhost:8080
-2. Complete the install wizard
-3. Enable **Products** and **Stocks** modules: Setup → Modules
-4. Disable negative stock: Setup → Products → Allow negative stock = **No**
-5. Generate API key: click your username → My Account → API key → Generate
-6. Paste the key into `.env` as `DOLAPIKEY=`
+```bash
+bash scripts/setup.sh
+```
+
+It enables the **Products**, **Stocks** and **API REST** modules, sets *Allow negative stock* = **No** (`STOCK_ALLOW_NEGATIVE_TRANSFER=0`), generates the admin API key and creates the second role `operator` / `Operator@12345` (Warehouse Clerk: read products, read stock, read + create stock movements). Keys are written to `.env`.
+The same steps can be done by hand in the UI (Setup → Modules; Setup → Products/Stocks; user card → API key; Users & Groups → New user).
 
 ### 5. Seed Test Data
 
@@ -64,8 +64,10 @@ vendor/bin/phpunit
 composer run test:coverage
 open build/logs/html-coverage/index.html
 
-# API tests (Member 2)
-npm test
+# Test data generation + API tests (Member 2) — Python 3 + pytest + requests
+pip install -r tests/team/api/requirements.txt
+python tests/team/data-generator/generator.py
+python -m pytest                      # report: build/logs/api-junit.xml
 
 # Playwright E2E tests (Member 2)
 cd tests/team/e2e && npx playwright test
@@ -89,6 +91,7 @@ k6 run --vus 1 --duration 60s \
 
 ```bash
 bash scripts/reset.sh   # wipes DB volumes and restarts
+bash scripts/setup.sh   # modules, negative stock off, API keys, operator user
 bash scripts/seed.sh    # re-seeds test data
 ```
 
@@ -103,6 +106,7 @@ bash scripts/seed.sh    # re-seeds test data
 | PHP | 8.2 |
 | PHPUnit | 11.x |
 | infection/infection | 0.29.x |
+| Python (generator + API tests) | 3.12+ · pytest 8+ · requests 2.31+ |
 | Node.js | 20.x |
 | Playwright | 1.x |
 | @axe-core/playwright | latest |
@@ -121,6 +125,8 @@ SQE-Dolibarr-Testing/
 │   ├── start.sh                 # Start containers (keeps data)
 │   ├── stop.sh                  # Stop containers (keeps data)
 │   ├── reset.sh                 # Full reset (wipes DB)
+│   ├── setup.sh                 # Modules, settings, API keys, operator user
+│   ├── setup-dolibarr.php       # (run by setup.sh inside the container)
 │   └── seed.sh                  # Create test warehouse + product
 ├── tests/team/
 │   ├── unit/                    # PHPUnit tests (Member 1)

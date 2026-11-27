@@ -25,3 +25,7 @@ build/playwright-report/
 
 # Dolibarr source (referenced as submodule, not committed)
 dolibarr-src/
+
+# Python
+__pycache__/
+.pytest_cache/

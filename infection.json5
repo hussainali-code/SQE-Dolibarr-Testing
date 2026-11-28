@@ -21,7 +21,7 @@
         ]
     },
     "bootstrap": "tests/team/unit/bootstrap.php",
-    "timeout": 30,
+    "timeout": 180,
     "tmpDir": "build/infection-tmp",
     "logs": {
         "text": "build/logs/infection.log",

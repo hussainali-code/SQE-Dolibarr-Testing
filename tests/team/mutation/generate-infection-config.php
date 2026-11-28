@@ -60,7 +60,7 @@ $config = [
         'excludes' => $excludes,
     ],
     'bootstrap' => 'tests/team/unit/bootstrap.php',
-    'timeout' => 30,
+    'timeout' => 180, // CI runners are slow with Xdebug: a lower value makes Infection skip mutants ("required more time")
     'tmpDir' => 'build/infection-tmp',
     'logs' => [
         'text' => 'build/logs/infection.log',

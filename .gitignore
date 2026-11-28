@@ -33,3 +33,4 @@ __pycache__/
 # Playwright scratch output (the HTML report goes to build/playwright-report)
 tests/team/e2e/test-results/
 build/logs/*.html
+.scannerwork/

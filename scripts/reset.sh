@@ -18,8 +18,15 @@ echo ""
 
 cd "$PROJECT_ROOT"
 
-echo "[1/4] Stopping and removing containers + volumes..."
-docker compose down -v --remove-orphans
+echo "[1/4] Stopping and removing the Dolibarr containers + volumes (SonarQube is left untouched)..."
+# Not "docker compose down -v": that would also delete the SonarQube volumes (analysis history, token, password).
+PROJECT=$(docker compose config 2>/dev/null | awk '/^name:/{print $2; exit}')
+docker compose rm --stop --force -v dolibarr_web dolibarr_db
+for v in db_data dolibarr_docs; do
+    for id in $(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.volume=$v"); do
+        docker volume rm "$id"
+    done
+done
 
 echo ""
 echo "[2/4] Pulling latest images (if needed)..."

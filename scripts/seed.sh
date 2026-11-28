@@ -16,7 +16,7 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "❌  .env file not found. Copy .env.example → .env and fill in DOLAPIKEY."
     exit 1
 fi
-source <(tr -d "\r" < "$ENV_FILE")   # strip Windows CRLF
+eval "$(tr -d '\r' < "$ENV_FILE")"   # strip Windows CRLF; not "source <(...)": macOS bash 3.2 reads nothing from it
 PY=$(command -v python3 || command -v python)
 
 if [ -z "$DOLAPIKEY" ]; then

@@ -13,7 +13,7 @@
 # ============================================================
 set -e
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-source <(tr -d '\r' < "$ROOT/.env")
+eval "$(tr -d '\r' < "$ROOT/.env")"   # not "source <(...)": macOS bash 3.2 reads nothing from it
 VUS="${VUS:-1}"; LABEL="${LABEL:-${VUS}vu}"; HOLD_S="${HOLD_S:-60}"
 NET=$(docker inspect sqe_dolibarr_web -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}')
 mkdir -p "$ROOT/build/logs"

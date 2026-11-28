@@ -4,18 +4,16 @@
 > D-01 and D-03 were found independently by the API tests (M2) and the unit tests (M1); D-09 and D-10 are new from the
 > unit tests and are added to the team log. Details and evidence for those two are below.
 
-> These are **drafts**. File each one as a GitHub Issue on
-> https://github.com/hussainali-code/SQE-Dolibarr-Testing/issues (labels: `defect`, `severity:*`, `priority:*`,
-> `area:unit`) **after reproducing it yourself in the running application** and attaching your own screenshot.
-> Then put the issue number in the table below. Shared defect log / Pareto: docs/defects/ (both members).
+> Filed as GitHub Issues on https://github.com/hussainali-code/SQE-Dolibarr-Testing/issues (team labels: `Major`/`Minor`/`critical`,
+> `P1`–`P4`). 24i-3029 added the unit-test evidence, root cause, reproduction and triage as a comment on #1, #14 and #15.
 
 | ID | Title | Severity | Priority | Status | Triage | Issue # |
 |---|---|---|---|---|---|---|
-| D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Open | see team log | # |
-| D-02 | API checks right 1002 instead of 1005 (unit evidence UT-172) | Major (team log) | P2 | Open | see team log | # |
-| D-03 | API returns 503 for client/business errors (unit evidence UT-112, UT-120) | Major (team log) | P2 | Open | see team log | # |
-| **D-09** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | # |
-| **D-10** | API `POST /stockmovements` stores eat-by and sell-by dates swapped | Major | P2 | Open | Defer (upstream) — fix PR candidate | # |
+| D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Open | see team log | #1 |
+| D-02 | API checks right 1002 instead of 1005 (unit evidence UT-172) | Major (team log) | P2 | Open | see team log | #2 |
+| D-03 | API returns 503 for client/business errors (unit evidence UT-112, UT-120) | Major (team log) | P2 | Open | see team log | #3 |
+| **D-09** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | #14 |
+| **D-10** | API `POST /stockmovements` stores eat-by and sell-by dates swapped | Major | P2 | Open | Defer (upstream) — fix PR candidate | #15 |
 
 Risk register links: D-01 → R01 · D-02 → R04 · D-03 → R05 · D-09 → R02 (UI says saved but stock unchanged) · D-10 → R03 (input stored incorrectly).
 

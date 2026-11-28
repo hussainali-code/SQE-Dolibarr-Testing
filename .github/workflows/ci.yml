@@ -122,8 +122,10 @@ jobs:
         run: |
           DATE=$(git -C dolibarr-src log -1 --format=%cI)
           mv dolibarr-src/.git "$RUNNER_TEMP/dolibarr-git"
-          git -c user.name="Dolibarr baseline" -c user.email="baseline@localhost" add -f \
-            dolibarr-src/htdocs/product/stock dolibarr-src/htdocs/product/class/product.class.php
+          # the scanner does not blame files matched by .gitignore, even when tracked -> un-ignore them in this commit
+          grep -v '^dolibarr-src/$' .gitignore > "$RUNNER_TEMP/gitignore" && cp "$RUNNER_TEMP/gitignore" .gitignore
+          git add .gitignore dolibarr-src/htdocs/product/stock dolibarr-src/htdocs/product/class/product.class.php
+          git status --short | head -3; git status --short | wc -l
           GIT_AUTHOR_DATE="$DATE" GIT_COMMITTER_DATE="$DATE" git -c user.name="Dolibarr baseline" \
             -c user.email="baseline@localhost" commit -q -m "CI only: Dolibarr 20.0.0 baseline ($DATE)"
 

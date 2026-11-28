@@ -123,6 +123,11 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          # SonarQube Cloud keys; sonar-project.properties keeps "dolibarr-stock" for the local server.
+          args: >
+            -Dsonar.organization=hussainali-code
+            -Dsonar.projectKey=hussainali-code_SQE-Dolibarr-Testing
 
       - name: Wait for the SonarQube quality gate
         uses: SonarSource/sonarqube-quality-gate-action@v1

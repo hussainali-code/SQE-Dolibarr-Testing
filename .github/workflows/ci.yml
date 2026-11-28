@@ -112,6 +112,21 @@ jobs:
           fetch-depth: 0
       - run: bash scripts/get-dolibarr-src.sh
 
+      # SonarQube marks a line as "new code" by its git blame date. dolibarr-src/ is git-ignored, so it has no blame and
+      # all ~30k upstream lines were counted as new (coverage 2.3 %, duplication 21 % on "new code" -> gate always red).
+      # On main only, commit the analysed upstream files locally (never pushed) with the date of the pinned Dolibarr
+      # commit, so only lines that really changed after the baseline count as new code. On pull requests nothing is
+      # needed: git-ignored files are not part of the PR diff.
+      - name: Date the upstream baseline for SonarQube new-code detection (main only, local commit)
+        if: github.event_name != 'pull_request'
+        run: |
+          DATE=$(git -C dolibarr-src log -1 --format=%cI)
+          mv dolibarr-src/.git "$RUNNER_TEMP/dolibarr-git"
+          git -c user.name="Dolibarr baseline" -c user.email="baseline@localhost" add -f \
+            dolibarr-src/htdocs/product/stock dolibarr-src/htdocs/product/class/product.class.php
+          GIT_AUTHOR_DATE="$DATE" GIT_COMMITTER_DATE="$DATE" git -c user.name="Dolibarr baseline" \
+            -c user.email="baseline@localhost" commit -q -m "CI only: Dolibarr 20.0.0 baseline ($DATE)"
+
       - name: Download coverage reports
         uses: actions/download-artifact@v4
         with:

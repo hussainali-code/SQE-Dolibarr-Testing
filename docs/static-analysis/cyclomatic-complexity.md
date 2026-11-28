@@ -5,7 +5,7 @@
 and FR-04 (qty ≠ 0) plus the type normalisation; it is small enough to draw the full CFG by hand.
 
 > ⚠️ **24i-3029: redraw this CFG yourself on paper (or draw.io) and recount** — the viva asks you to explain it.
-> Put a photo/export of YOUR drawing in `docs/static-analysis/cfg-post.png` and the SonarQube screenshot next to it.
+> Hand-drawn control-flow graph (24i-3029): ![CFG of post()](cfg-post.jpeg) — SonarQube value for the file: see [sonarqube-report.md](sonarqube-report.md) and `../evidence/m1/11-sonar-file-complexity.png`.
 
 ## 1. Source (decision points marked)
 

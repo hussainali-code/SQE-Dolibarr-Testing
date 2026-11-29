@@ -1,0 +1,12 @@
+~ createStockMovement.movementlabel.BVA.maxLength: value='<str len 255>' valid=True expect=200  ->  value='<str len 100>' valid=True expect=200
+~ createStockMovement.movementlabel.BVA.maxLength+1: value='<str len 256>' valid=False expect=400  ->  value='<str len 101>' valid=False expect=400
+~ createStockMovement.movementlabel.BVA.maxLength-1: value='<str len 254>' valid=True expect=200  ->  value='<str len 99>' valid=True expect=200
+~ createStockMovement.movementlabel.EP.invalid-too-long: value='<str len 305>' valid=False expect=400  ->  value='<str len 150>' valid=False expect=400
+~ createStockMovement.qty.BVA.max: value=999999 valid=True expect=200  ->  value=500 valid=True expect=200
+~ createStockMovement.qty.BVA.max+1: value=1000000 valid=False expect=400  ->  value=501 valid=False expect=400
+~ createStockMovement.qty.BVA.max-1: value=999998 valid=True expect=200  ->  value=499 valid=True expect=200
+~ createStockMovement.qty.BVA.min: value=-999999 valid=True expect=200  ->  value=-500 valid=True expect=200
+~ createStockMovement.qty.BVA.min+1: value=-999998 valid=True expect=200  ->  value=-499 valid=True expect=200
+~ createStockMovement.qty.BVA.min-1: value=-1000000 valid=False expect=400  ->  value=-501 valid=False expect=400
+~ createStockMovement.qty.EP.invalid-above-maximum: value=1000009 valid=False expect=400  ->  value=510 valid=False expect=400
+~ createStockMovement.qty.EP.invalid-below-minimum: value=-1000009 valid=False expect=400  ->  value=-510 valid=False expect=400

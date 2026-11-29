@@ -22,25 +22,25 @@ def _receive(api, product, wh, qty):
 
 # ─────────────────────────────── WF1 Receive ──────────────────────────────────
 def test_AT01_receipt_increases_stock_by_qty(api, fresh_product, warehouse_id):
-    """FR-1, FR-2: start at 0, receive 10 -> movement id returned, balance 10."""
+    """FR-1, FR-2: start at 0, receive 30 -> movement id returned, balance 30."""
     assert api.stock(fresh_product, warehouse_id) == 0
-    r = api.move(fresh_product, warehouse_id, 10, "AT-01 receipt")
+    r = api.move(fresh_product, warehouse_id, 30, "AT-01 receipt")
     assert r.status_code == 200
     assert isinstance(r.json(), int) and r.json() > 0, "API must return the new movement id"
-    assert api.stock(fresh_product, warehouse_id) == 10
-    assert api.total_stock(fresh_product) == 10
+    assert api.stock(fresh_product, warehouse_id) == 30
+    assert api.total_stock(fresh_product) == 30
 
 
 def test_AT02_receipt_is_logged_in_history(api, fresh_product, warehouse_id):
     """FR-3: the history row holds product, warehouse, qty, increase type, label, date, author."""
-    movement_id = api.move(fresh_product, warehouse_id, 10, "AT-02 audit").json()
+    movement_id = api.move(fresh_product, warehouse_id, 30, "AT-02 audit").json()
     rows = api.movements(fresh_product)
     assert len(rows) == 1
     row = rows[0]
     assert int(row["id"]) == movement_id
     assert int(row["product_id"]) == fresh_product
     assert int(row["warehouse_id"]) == warehouse_id
-    assert float(row["qty"]) == 10
+    assert float(row["qty"]) == 30
     assert int(row["type"]) == 3, "type 3 = stock increase"
     assert row["label"] == "AT-02 audit"
     assert int(row["datem"]) > 0, "movement must be timestamped"
@@ -49,27 +49,27 @@ def test_AT02_receipt_is_logged_in_history(api, fresh_product, warehouse_id):
 
 # ─────────────────────────────── WF2 Dispatch ─────────────────────────────────
 def test_AT03_dispatch_decreases_stock_and_is_logged(api, fresh_product, warehouse_id):
-    """FR-5, FR-3 + cross-workflow: dispatch reads the balance created by WF1 (10 -> 6)."""
-    _receive(api, fresh_product, warehouse_id, 10)
-    r = api.move(fresh_product, warehouse_id, -4, "AT-03 dispatch")
+    """FR-5, FR-3 + cross-workflow: dispatch reads the balance created by WF1 (30 -> 18)."""
+    _receive(api, fresh_product, warehouse_id, 30)
+    r = api.move(fresh_product, warehouse_id, -12, "AT-03 dispatch")
     assert r.status_code == 200
-    assert api.stock(fresh_product, warehouse_id) == 6
+    assert api.stock(fresh_product, warehouse_id) == 18
     latest = api.movements(fresh_product)[0]
-    assert float(latest["qty"]) == -4
+    assert float(latest["qty"]) == -12
     assert int(latest["type"]) == 2, "type 2 = stock decrease"
 
 
 def test_AT04_over_dispatch_rejected_and_balance_kept(api, fresh_product, warehouse_id):
-    """FR-6, FR-7 (the example scenario): balance 6, dispatch 7 -> rejected, still 6, no history row."""
-    _receive(api, fresh_product, warehouse_id, 10)
-    _receive(api, fresh_product, warehouse_id, -4)
+    """FR-6, FR-7 (main scenario): balance 18, dispatch 19 (= balance + 1) -> rejected, still 18, no history row."""
+    _receive(api, fresh_product, warehouse_id, 30)
+    _receive(api, fresh_product, warehouse_id, -12)
     history_before = len(api.movements(fresh_product))
 
-    r = api.move(fresh_product, warehouse_id, -7, "AT-04 over-dispatch")
+    r = api.move(fresh_product, warehouse_id, -19, "AT-04 over-dispatch")
 
     assert r.status_code >= 400, "over-dispatch must be rejected"
     assert "enough stock" in r.text.lower(), f"message must say what is wrong, got: {r.text[:200]}"
-    assert api.stock(fresh_product, warehouse_id) == 6, "balance must be unchanged after rejection"
+    assert api.stock(fresh_product, warehouse_id) == 18, "balance must be unchanged after rejection"
     assert len(api.movements(fresh_product)) == history_before, "no history row for a rejected dispatch"
 
 
@@ -77,8 +77,8 @@ def test_AT04_over_dispatch_rejected_and_balance_kept(api, fresh_product, wareho
                    strict=True)
 def test_AT04b_over_dispatch_uses_client_error_status(api, fresh_product, warehouse_id):
     """API contract (assumption A2): a business-rule rejection is the client's fault -> 409."""
-    _receive(api, fresh_product, warehouse_id, 6)
-    assert api.move(fresh_product, warehouse_id, -7).status_code == 409
+    _receive(api, fresh_product, warehouse_id, 18)
+    assert api.move(fresh_product, warehouse_id, -19).status_code == 409
 
 
 # ─────────────────────── BR-2 boundary (generated offsets) ────────────────────
@@ -90,7 +90,7 @@ def _br2_cases():
 @pytest.mark.parametrize("case", _br2_cases())
 def test_AT05_dispatch_boundary_around_balance(case, api, fresh_product, warehouse_id):
     """3-point BVA on BR-2: dispatch balance-1, balance, balance+1 (offsets come from the generator)."""
-    balance = 6
+    balance = 18
     _receive(api, fresh_product, warehouse_id, balance)
     qty = balance + case["dispatch_offset_from_balance"]
 
@@ -106,35 +106,35 @@ def test_AT05_dispatch_boundary_around_balance(case, api, fresh_product, warehou
 
 # ─────────────────────────── BR-2 decision table ──────────────────────────────
 @pytest.mark.parametrize("rule,qty,expect_ok", [
-    ("R1 receipt (C1=F)", +7, True),
-    ("R2 C1=T C2=T C3=T", -4, True),
-    ("R3 C1=T C2=T C3=F", -7, False),
+    ("R1 receipt (C1=F)", +12, True),
+    ("R2 C1=T C2=T C3=T", -12, True),
+    ("R3 C1=T C2=T C3=F", -19, False),
 ])
 def test_AT06_decision_table_negative_disabled(rule, qty, expect_ok, api, fresh_product, warehouse_id):
-    """BR-2 rows with negative stock DISABLED (C2 = true). Starting balance 6."""
-    _receive(api, fresh_product, warehouse_id, 6)
+    """BR-2 rows with negative stock DISABLED (C2 = true). Starting balance 18."""
+    _receive(api, fresh_product, warehouse_id, 18)
     r = api.move(fresh_product, warehouse_id, qty, f"AT-06 {rule}")
     assert (r.status_code == 200) is expect_ok, f"{rule}: got {r.status_code} {r.text[:150]}"
-    assert api.stock(fresh_product, warehouse_id) == (6 + qty if expect_ok else 6)
+    assert api.stock(fresh_product, warehouse_id) == (18 + qty if expect_ok else 18)
 
 
 @pytest.mark.parametrize("rule,qty", [
-    ("R4 C1=T C2=F C3=T", -4),
-    ("R5 C1=T C2=F C3=F", -7),
+    ("R4 C1=T C2=F C3=T", -12),
+    ("R5 C1=T C2=F C3=F", -19),
 ])
 def test_AT06_decision_table_negative_allowed(rule, qty, negative_stock_allowed, api,
                                               fresh_product, warehouse_id):
     """BR-2 rows with negative stock ALLOWED (C2 = false): every dispatch is accepted."""
-    _receive(api, fresh_product, warehouse_id, 6)
+    _receive(api, fresh_product, warehouse_id, 18)
     r = api.move(fresh_product, warehouse_id, qty, f"AT-06 {rule}")
     assert r.status_code == 200, r.text
-    assert api.stock(fresh_product, warehouse_id) == 6 + qty
+    assert api.stock(fresh_product, warehouse_id) == 18 + qty
 
 
 # ─────────────────────────── BR-3 state transitions ───────────────────────────
 def test_AT07_allowed_transitions(api, fresh_product, warehouse_id):
     """EMPTY -receipt-> IN_STOCK -receipt-> IN_STOCK -partial-> IN_STOCK -exact-> EMPTY."""
-    steps = [(+5, 5), (+5, 10), (-3, 7), (-7, 0)]
+    steps = [(+30, 30), (+5, 35), (-12, 23), (-23, 0)]
     for qty, expected_balance in steps:
         assert api.move(fresh_product, warehouse_id, qty, "AT-07").status_code == 200
         assert api.stock(fresh_product, warehouse_id) == expected_balance
@@ -142,9 +142,9 @@ def test_AT07_allowed_transitions(api, fresh_product, warehouse_id):
 
 def test_AT07_disallowed_in_stock_to_negative(api, fresh_product, warehouse_id):
     """IN_STOCK -over-dispatch-> rejected, stays IN_STOCK."""
-    _receive(api, fresh_product, warehouse_id, 3)
-    assert api.move(fresh_product, warehouse_id, -4).status_code >= 400
-    assert api.stock(fresh_product, warehouse_id) == 3
+    _receive(api, fresh_product, warehouse_id, 18)
+    assert api.move(fresh_product, warehouse_id, -19).status_code >= 400
+    assert api.stock(fresh_product, warehouse_id) == 18
 
 
 @pytest.mark.xfail(reason=D01, strict=True)
@@ -158,8 +158,8 @@ def test_AT07_disallowed_empty_never_stocked_to_negative(api, fresh_product, war
 @pytest.mark.xfail(reason=D01, strict=True)
 def test_AT07_disallowed_emptied_to_negative(api, fresh_product, warehouse_id):
     """IN_STOCK -dispatch all-> EMPTY -dispatch 1-> must be rejected and stay at 0."""
-    _receive(api, fresh_product, warehouse_id, 6)
-    _receive(api, fresh_product, warehouse_id, -6)
+    _receive(api, fresh_product, warehouse_id, 18)
+    _receive(api, fresh_product, warehouse_id, -18)
     r = api.move(fresh_product, warehouse_id, -1, "AT-07 emptied")
     assert r.status_code >= 400
     assert api.stock(fresh_product, warehouse_id) == 0

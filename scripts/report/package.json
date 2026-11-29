@@ -1,0 +1,11 @@
+{
+  "name": "sqe-final-report",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds Project_24I-3029_24I-3073_B.pdf from the docs (markdown -> HTML -> PDF with Playwright Chromium)",
+  "scripts": { "pdf": "node build-pdf.js" },
+  "devDependencies": {
+    "marked": "^15.0.0",
+    "@playwright/test": "^1.48.0"
+  }
+}

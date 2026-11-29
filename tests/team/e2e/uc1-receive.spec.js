@@ -12,18 +12,18 @@ test.describe('UC1 — Receive stock', () => {
     await d.login(page, 'manager');
   });
 
-  test('E2E-UC1-M main flow: receive 10 units -> balance 10', async ({ page, request }) => {
+  test('E2E-UC1-M main flow: receive 30 units -> balance 30', async ({ page, request }) => {
     await d.openCorrection(page, product.id);
-    await d.fillCorrection(page, { direction: 'add', qty: 10 });
+    await d.fillCorrection(page, { direction: 'add', qty: 30 });
     await d.save(page);
 
     // Result shown to the user
-    await expect(d.stockCell(page)).toHaveText('10');
+    await expect(d.stockCell(page)).toHaveText('30');
     // Postconditions: shared record + one history row
-    expect(await d.apiStock(request, product.id)).toBe(10);
+    expect(await d.apiStock(request, product.id)).toBe(30);
     const rows = await d.apiMovements(request, product.id);
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0].qty)).toBe(10);
+    expect(Number(rows[0].qty)).toBe(30);
   });
 
   test('E2E-UC1-A1 alternative: custom label is stored on the movement', async ({ page, request }) => {
@@ -38,7 +38,7 @@ test.describe('UC1 — Receive stock', () => {
 
   test('E2E-UC1-A2 alternative: Cancel creates nothing', async ({ page, request }) => {
     await d.openCorrection(page, product.id);
-    await d.fillCorrection(page, { direction: 'add', qty: 10 });
+    await d.fillCorrection(page, { direction: 'add', qty: 30 });
     await page.locator('input[name="cancel"]').click();
 
     await expect(page.locator('#nbpiece')).toHaveCount(0);       // form closed
@@ -68,7 +68,6 @@ test.describe('UC1 — Receive stock', () => {
     await d.openCorrection(page, product.id);
     await d.fillCorrection(page, { direction: 'add' });           // pre-select warehouse + direction
 
-    // Start just before the form: focus the warehouse widget, then walk with Tab only.
     // Dolibarr wraps <select> in a select2 widget placed right after it; name the widget
     // after the real <select> (id_entrepot / mouvement) so the order is readable.
     const describe = () => page.evaluate(() => {
@@ -78,11 +77,24 @@ test.describe('UC1 — Receive stock', () => {
       if (s2 && s2.previousElementSibling) return s2.previousElementSibling.id;
       return e.id || e.name || e.tagName.toLowerCase();
     });
-    await page.locator('#id_entrepot + .select2-container .select2-selection').focus();
-    const visited = [await describe()];
+
+    // Robustness (it failed once in CI on timing): wait until select2 has built the widget,
+    // focus it, and check the focus really landed there before walking with Tab.
+    const warehouseWidget = page.locator('#id_entrepot + .select2-container .select2-selection');
+    await expect(warehouseWidget).toBeVisible();
+    await warehouseWidget.focus();
+    await expect.poll(describe).toBe('id_entrepot');
+
+    const visited = ['id_entrepot'];
     for (let i = 0; i < 60 && visited[visited.length - 1] !== 'save'; i++) {
-      if (visited[visited.length - 1] === 'nbpiece') await page.keyboard.type('7');
+      const current = visited[visited.length - 1];
+      if (current === 'nbpiece') {
+        await page.keyboard.type('25');
+        await expect(page.locator('#nbpiece')).toHaveValue('25');
+      }
       await page.keyboard.press('Tab');
+      // wait for the focus to actually move instead of reading it immediately
+      await expect.poll(describe, { timeout: 2_000 }).not.toBe(current);
       visited.push(await describe());
     }
     console.log('Keyboard focus order:', visited.join(' -> '));
@@ -94,10 +106,13 @@ test.describe('UC1 — Receive stock', () => {
     expect(pos('nbpiece')).toBeGreaterThan(pos('mouvement'));
     expect(pos('save')).toBeGreaterThan(pos('nbpiece'));
 
-    // The keyboard alone submits the form
+    // The keyboard alone submits the form: wait for the POST answer, not for "load"
+    // (the old page is already loaded, so waitForLoadState returned too early before).
+    const submitted = page.waitForResponse((r) =>
+      r.request().method() === 'POST' && r.url().includes('/product/stock/product.php'));
     await page.keyboard.press('Enter');
-    await page.waitForLoadState('load');
-    await expect(d.stockCell(page)).toHaveText('7');
-    expect(await d.apiStock(request, product.id)).toBe(7);
+    await submitted;
+    await expect(d.stockCell(page)).toHaveText('25', { timeout: 15_000 });
+    await expect.poll(() => d.apiStock(request, product.id)).toBe(25);
   });
 });

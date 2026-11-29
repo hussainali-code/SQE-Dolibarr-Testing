@@ -111,6 +111,28 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 [mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
 [defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [security](docs/security/security-report.md) · [use cases](docs/use-cases/use-cases.md) · [evidence screenshots](docs/evidence/m1/) · [AI-use record](docs/ai-use-record.md)
 
+## 5b. Results (Member 2)
+
+| Gate | Target | Actual |
+|---|---|---|
+| Generated API cases (EP + 3-point BVA from the OpenAPI spec) | every input | **89** input cases + **3** BR-2 boundary cases |
+| API & integration tests | all pass or linked to a defect | **86** pass, **31** xfail (strict, each linked to a defect) |
+| Spec-change drill (2 constraints) | regenerate + show effect | 12 cases changed, tests re-run ([evidence](docs/evidence/m2/generator-drill/README.md)) |
+| Use cases UC1 / UC2 (Playwright) | every flow automated | **12 / 12** flows (UC2-E2 is the expected D-01 failure); keyboard test 10/10 stable |
+| Accessibility (axe + Lighthouse, S1) | 0 critical (EC-6) | axe critical 1 → **0**; Lighthouse Accessibility **75 → 79** ([report](docs/accessibility/accessibility-report.md)) |
+| k6 `POST /stockmovements` (EC-3) | p95 ≤ 500 ms, < 1 % failures | p95 **31–36 ms**, **0 %** in 4 runs; integrity: **175 / 173 lost writes at 5 users** (D-11) ([report](docs/performance/performance-report.md)) |
+| Failure-and-recovery test | correct state, no duplicates | **2 pass** · 2 xfail (D-12 HTTP 202 on outage, D-13 duplicate on blind retry) |
+| Defects found (API / E2E / perf) | — | D-01 … D-08, D-11 … D-13 ([defect log](docs/defects/defect-log.md), issue bodies in `docs/defects/issues/`) |
+
+## 5c. Building the submission (after the last merge, on `main`)
+
+```bash
+cd scripts/report && npm install && npx playwright install chromium && node build-pdf.js && cd ../..
+python scripts/report/build_zip.py
+# -> build/Project_24I-3029_24I-3073_B.pdf  (all project documents in brief order, evidence links to GitHub)
+# -> build/Project_24I-3029_24I-3073_B.zip  (whole repo incl. .git; no .env / node_modules / build output)
+```
+
 ## 6. Area ownership
 
 | Area (brief §6) | Owner |

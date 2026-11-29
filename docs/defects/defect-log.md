@@ -31,8 +31,8 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 **Steps to reproduce**
 1. Negative stock disabled (`STOCK_ALLOW_NEGATIVE_TRANSFER = 0`, done by `setup.sh`).
-2. `POST /stockmovements {"product_id":P,"warehouse_id":1,"qty":6}` → 200 (balance 6).
-3. `POST … "qty":-6` → 200 (balance 0).
+2. `POST /stockmovements {"product_id":P,"warehouse_id":1,"qty":18}` → 200 (balance 18).
+3. `POST … "qty":-18` → 200 (balance 0).
 4. `POST … "qty":-1`.
 
 **Expected:** rejected ("not enough stock"), balance stays 0.
@@ -91,7 +91,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 ## D-05 — qty range, whole units and type enum not validated
 
-**Severity:** Minor · **Priority:** P3 · **Evidence:** `qty: 1000000`, `qty: 1.5` (keyboard), `type: 4`, `type: -1` all return 200.
+**Severity:** Minor · **Priority:** P3 · **Evidence:** `qty: 1000000`, `qty: 1.5` (cable, a unit product), `type: 4`, `type: -1` all return 200.
 **Root cause:** Restler annotations only give `{@type int}` for `type` and `float` for `qty` — no `{@min}`, `{@max}`, `{@choice}`.
 **Note:** the 999 999 limit and whole units are team assumptions (A1, A4). Triage: Won't fix upstream; documented as an endpoint weakness.
 
@@ -126,7 +126,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 ## D-12 / D-13 — Outage and retry behaviour
 
-D-12: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). D-13: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
+D-12: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). Cause: `dol_print_error()` sets `http_response_code(202)` on purpose (`core/lib/functions.lib.php:5931`). D-13: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
 
 ## D-14 / D-15 — Security findings
 

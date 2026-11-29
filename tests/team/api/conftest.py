@@ -2,7 +2,7 @@
 Shared helpers and fixtures for the API / integration tests.
 
 Every test that changes stock gets its OWN new product (fresh_product), so tests
-do not depend on each other or on run order, and the seeded KBD-001 balance used
+do not depend on each other or on run order, and the seeded SQE-CBL-05 balance used
 by the E2E tests is not touched. Stock is always read back from the API after
 an action (shared record = stock of product X in warehouse W).
 """

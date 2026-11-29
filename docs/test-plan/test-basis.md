@@ -13,11 +13,11 @@
 
 | | WF1 — Receive stock | WF2 — Dispatch stock |
 |---|---|---|
-| Starting condition | Product `KBD-001` exists, warehouse `WH-TEST` exists and is open, stock of KBD-001 in WH-TEST = 0 | Stock of KBD-001 in WH-TEST = 10 (after WF1) |
-| User action | Create a stock movement with a **positive** quantity (UI: product → *Stock* tab → *Correct stock* → *Add*; API: `POST /stockmovements` with `qty: 10`) | Create a stock movement with a **negative** quantity (UI: *Correct stock* → *Remove*; API: `qty: -4`), then try `qty: -7` |
-| Expected outcome | Movement recorded; stock balance = 10 | Dispatch of 4 recorded, balance = 6. With negative stock disabled, dispatch of 7 is **rejected**, error says stock is not enough, balance stays 6 and no movement is recorded |
+| Starting condition | Product `SQE-CBL-05` (USB-C cable 2 m) exists, warehouse `WH-TEST` exists and is open, stock of SQE-CBL-05 in WH-TEST = 0 | Stock of SQE-CBL-05 in WH-TEST = 30 (after WF1) |
+| User action | Create a stock movement with a **positive** quantity (UI: product → *Stock* tab → *Correct stock* → *Add*; API: `POST /stockmovements` with `qty: 30`) | Create a stock movement with a **negative** quantity (UI: *Correct stock* → *Remove*; API: `qty: -12`), then try `qty: -19` |
+| Expected outcome | Movement recorded; stock balance = 30 | Dispatch of 12 recorded, balance = 18. With negative stock disabled, dispatch of 19 (balance + 1) is **rejected**, error says stock is not enough, balance stays 18 and no movement is recorded |
 
-**Shared record:** the row in `llx_product_stock` for (KBD-001, WH-TEST) — column `reel` — plus the derived total `llx_product.stock` (`stock_reel` in the API).
+**Shared record:** the row in `llx_product_stock` for (SQE-CBL-05, WH-TEST) — column `reel` — plus the derived total `llx_product.stock` (`stock_reel` in the API).
 WF1 **writes** it (increase). WF2 **reads** it to decide if the dispatch is allowed (BR-2) and then **writes** it (decrease).
 Both workflows append to the movement history `llx_stock_mouvement`.
 
@@ -79,4 +79,4 @@ Both accounts are created by `scripts/setup.sh` (synthetic test users).
 | A1 | Max 999 999 units per single movement | Dolibarr has no documented upper limit; a team limit lets us apply BVA at an upper boundary and check whether the API protects itself against absurd values |
 | A2 | Business-rule rejections and bad references should return HTTP 4xx (400/404/422), not 5xx | HTTP semantics: 5xx means server fault; clients retry 503 |
 | A3 | One request = one record (no implicit idempotency, but no duplicates or lost writes either) | Dolibarr has no idempotency key; we check the system does exactly what was asked |
-| A4 | `type` must be one of 0,1,2,3 and a fractional qty is not valid for a unit product (`KBD-001`) | API docstring lists only 0-3; keyboards are counted in whole units |
+| A4 | `type` must be one of 0,1,2,3 and a fractional qty is not valid for a unit product (`SQE-CBL-05`) | API docstring lists only 0-3; cables are counted in whole units |

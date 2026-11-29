@@ -37,6 +37,7 @@ const PARTS = [
   ['19. Weekly report — week 2', 'docs/weekly-reports/week-2.md'],
   ['20. Test completion report and release decision', 'docs/test-plan/test-completion-report.md'],
   ['21. AI-use record', 'docs/ai-use-record.md'],
+  ['22. Raw tool reports (evidence index)', 'docs/evidence/reports/README.md'],
 ];
 
 function rewrite(html, docPath) {

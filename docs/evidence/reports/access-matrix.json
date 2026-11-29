@@ -1,0 +1,76 @@
+[
+  {
+    "id": "ACC-01",
+    "role": "clerk",
+    "action": "View stock tab of a product",
+    "expected": "allowed",
+    "observed": "allowed",
+    "evidence": "Playwright report: ACC-01-evidence",
+    "page": "http://sqe_dolibarr_web/product/stock/product.php?id=84"
+  },
+  {
+    "id": "ACC-02",
+    "role": "clerk",
+    "action": "Receive stock with Correct stock (UC1)",
+    "expected": "allowed",
+    "receive": true,
+    "observed": "allowed",
+    "evidence": "Playwright report: ACC-02-evidence",
+    "page": "http://sqe_dolibarr_web/product/stock/product.php?id=85"
+  },
+  {
+    "id": "ACC-03",
+    "role": "clerk",
+    "action": "Create a warehouse",
+    "expected": "denied",
+    "observed": "denied",
+    "evidence": "Playwright report: ACC-03-evidence",
+    "page": "http://sqe_dolibarr_web/product/stock/card.php?action=create"
+  },
+  {
+    "id": "ACC-04",
+    "role": "clerk",
+    "action": "Open Setup > Modules",
+    "expected": "denied",
+    "observed": "denied",
+    "evidence": "Playwright report: ACC-04-evidence",
+    "page": "http://sqe_dolibarr_web/admin/modules.php"
+  },
+  {
+    "id": "ACC-05",
+    "role": "clerk",
+    "action": "Open user management (create user)",
+    "expected": "denied",
+    "observed": "denied",
+    "evidence": "Playwright report: ACC-05-evidence",
+    "page": "http://sqe_dolibarr_web/user/card.php?action=create"
+  },
+  {
+    "id": "ACC-06",
+    "role": "manager",
+    "action": "Create a warehouse",
+    "expected": "allowed",
+    "observed": "allowed",
+    "evidence": "Playwright report: ACC-06-evidence",
+    "page": "http://sqe_dolibarr_web/product/stock/card.php?action=create"
+  },
+  {
+    "id": "ACC-07",
+    "role": "manager",
+    "action": "Open Setup > Modules",
+    "expected": "allowed",
+    "observed": "allowed",
+    "evidence": "Playwright report: ACC-07-evidence",
+    "page": "http://sqe_dolibarr_web/admin/modules.php"
+  },
+  {
+    "id": "ACC-08",
+    "role": "manager",
+    "action": "Receive stock with Correct stock (UC1)",
+    "expected": "allowed",
+    "receive": true,
+    "observed": "allowed",
+    "evidence": "Playwright report: ACC-08-evidence",
+    "page": "http://sqe_dolibarr_web/product/stock/product.php?id=91"
+  }
+]

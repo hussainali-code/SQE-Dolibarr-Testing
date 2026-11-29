@@ -1,0 +1,32 @@
+<testsuites id="" name="" tests="13" failures="0" skipped="0" errors="0" time="33.653905">
+<testsuite name="uc3-transfer.spec.js" timestamp="2026-11-29T10:43:29.631Z" hostname="" tests="7" failures="0" skipped="0" time="20.28" errors="0">
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-M main flow: transfer 12 of 30 -&gt; 18 / 12, total unchanged" classname="uc3-transfer.spec.js" time="6.169">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-A1 alternative (BVA at the limit): transfer the whole balance 30 -&gt; 0 / 30" classname="uc3-transfer.spec.js" time="0.718">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-A2 alternative: label and inventory code are stored on both movements" classname="uc3-transfer.spec.js" time="0.654">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-A3 alternative: Cancel creates nothing" classname="uc3-transfer.spec.js" time="5.69">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-E1 exception (BR-2): 31 &gt; 30 rejected, no half transfer" classname="uc3-transfer.spec.js" time="0.653">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-E2 exception: source = target rejected" classname="uc3-transfer.spec.js" time="5.726">
+</testcase>
+<testcase name="UC3 — Transfer stock between warehouses › E2E-UC3-E3 exception: blank quantity -&gt; &quot;Number of units&quot; is required" classname="uc3-transfer.spec.js" time="0.67">
+</testcase>
+</testsuite>
+<testsuite name="uc4-history.spec.js" timestamp="2026-11-29T10:43:29.631Z" hostname="" tests="6" failures="0" skipped="0" time="12.623" errors="0">
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-M main flow: stock tab shows 18, history shows +30 and -12" classname="uc4-history.spec.js" time="5.522">
+</testcase>
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-A1 alternative: filter by warehouse lists only that warehouse" classname="uc4-history.spec.js" time="0.49">
+</testcase>
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-A2 alternative: filter the global list by product ref" classname="uc4-history.spec.js" time="0.36">
+</testcase>
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-A3 alternative: Warehouse Clerk (read rights) sees the same balance and history" classname="uc4-history.spec.js" time="5.5">
+</testcase>
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-E1 exception: unknown product id shows no stock data" classname="uc4-history.spec.js" time="0.377">
+</testcase>
+<testcase name="UC4 — Review stock and movement history › E2E-UC4-E2 exception: filter with no match -&gt; &quot;No record found&quot;" classname="uc4-history.spec.js" time="0.374">
+</testcase>
+</testsuite>
+</testsuites>

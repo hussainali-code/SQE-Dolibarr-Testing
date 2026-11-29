@@ -132,6 +132,31 @@ D-12: with the DB stopped the API returns **202** and an HTML maintenance page (
 
 See `docs/security/security-report.md` §3–§6.
 
+## Finding summary — root cause, severity, risk and fix (all 15)
+
+One line per finding, grouped by testing activity, linked to the [risk register](../risk-register/risk-register.md).
+Full write-ups are in the sections above, in [defects-found-by-unit-tests.md](defects-found-by-unit-tests.md) (D-01, D-09,
+D-10), the [security report](../security/security-report.md) (D-14, D-15), the
+[performance report](../performance/performance-report.md) (D-11 to D-13) and the issue bodies in [issues/](issues/).
+
+| Activity | ID | Severity | Risk | Root cause | Fix (corrective · preventive) |
+|---|---|---|---|---|---|
+| API | D-01 | Critical | R01 | "not enough stock" check guarded by `isset($product->stock_warehouse[$id])` (`mouvementstock.class.php:449`); no stock row → check skipped | treat a missing row as 0 (our patch, PR #18) · AT-07 and UT-29 in CI, BVA always includes 0 |
+| API | D-02 | Major | R04 | `post()` checks right 1002 (`stock->creer`) instead of 1005 (`stock->mouvement->creer`) used by the UI | check `stock->mouvement->creer` · role-based API + UI access tests (AT-20…26, ACC-01…08) |
+| API | D-03 | Major | R05 | `post()` throws `RestException(503)` for every `_create()` failure without looking at the reason | map return codes to 400 / 404 / 409 · status-code assertions in API tests |
+| API / security | D-04 | Major | R05, R09 | DB error text (`lasterror()`) copied into the response; warehouse and label length not checked before INSERT | validate first, generic message, log details server-side · tests assert no SQL text in error bodies |
+| API | D-05 | Minor | R03 | Restler annotations give only `int` / `float`, no `{@min}`, `{@max}`, `{@choice}` | add range / enum annotations · generator BVA on every constrained input |
+| API | D-06 | Trivial | R03 | query parameters not range-checked (no harm found) | won't fix · documented |
+| API | D-10 | Major | R03 | `dlc` / `dluo` assigned to the wrong variables (`api_stockmovements.class.php:195-196`) | swap the assignments · UT-164 reads back both dates |
+| Unit (UI path) | D-09 | Minor | R02 | `correct_stock()` treats `_create() >= 0` as success, but 0 means nothing was recorded (`product.class.php:5729`) | `if ($result > 0)` · UT-106 |
+| Accessibility | D-07 | Major | R10 | `stockcorrection.tpl.php` prints captions in a separate `<td>` without `<label for>` | `a11y-fix.sh` adds labels (verified by axe + Lighthouse before/after) · AXE-01 in CI |
+| Usability | D-08 | Minor | R10 | lang key `qtyToTranferIsNotEnough` has no placeholder for the available quantity | show the available quantity · task tests check message content |
+| Performance | D-11 | Critical | R02, R06 | read-modify-write of `reel` without row lock (`mouvementstock.class.php:514, 565`) | atomic `SET reel = reel + qty` or `SELECT … FOR UPDATE` · k6 `lost_writes == 0`, AT-10 |
+| Recovery | D-12 | Major | R05, R06 | `dol_print_error()` sets HTTP 202 on DB failure (`functions.lib.php:5931`) | return 503 + JSON · REC-01b |
+| Recovery | D-13 | Major | R06 | no idempotency key, so a blind retry after a timeout writes twice | accept and enforce an idempotency key · REC-02b; clients read back before retrying |
+| Security | D-14 | Major | R11 | old libraries vendored in `htdocs/includes` with no lock file or update automation | upgrade (Swagger-UI ≥ 4.1.3, TCPDF ≥ 6.8.0, …) or disable the API explorer · dependency audit in the pipeline |
+| Security | D-15 | Minor | R09 | CORS `*` hard-coded (`api/index.php:76-80`); CSP empty by default; version headers on | origin allow-list, set CSP, `expose_php=Off` · ZAP passive scan each release |
+
 ## Pareto analysis (final, 15 defects)
 
 Categories merged so each defect counts once (M1's and M2's sub-categories folded together).

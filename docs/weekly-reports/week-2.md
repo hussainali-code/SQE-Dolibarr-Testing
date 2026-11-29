@@ -43,5 +43,5 @@
 
 | Member | Planned | Actual |
 |---|---|---|
-| 24i-3029 | | *(M1 fills in)* |
-| 24i-3073 | | *(M2 fills in)* |
+| 24i-3029 | Area 1 and Area 3 7 hours| Completed 8 hours |
+| 24i-3073 | Area 3 4 hours | Completed 5 hours|

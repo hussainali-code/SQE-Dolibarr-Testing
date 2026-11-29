@@ -43,5 +43,5 @@ M2: official k6 runs, Lighthouse before/after, recovery evidence. Both: GitHub i
 
 | Member | Planned (test plan §10, share of week 1) | Actual |
 |---|---|---|
-| 24i-3029 | | *(M1 fills in)* |
-| 24i-3073 | | *(M2 fills in)* |
+| 24i-3029 | Area 1 4 hours| Area 1 completed half 3 hours|
+| 24i-3073 |Area 2  5 hours| Area 2 completed full 5 hours|

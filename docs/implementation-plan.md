@@ -1,146 +1,91 @@
-# SE3002 — Implementation Plan (revised)
+# SE3002 — Completion plan (v3, 29 Nov 2026)
 
-**Dolibarr 20.0.0 · Stock Management · Group 24i-3029 (M1) & 24i-3073 (M2) · Section B**
-Repo: https://github.com/hussainali-code/SQE-Dolibarr-Testing · Baseline `697bf01970740a3339cd99cf055b4428fc5e051c`
+**Dolibarr 20.0.0 · Stock module · 24i-3029 (M1) & 24i-3073 (M2) · Section B**
+Repo (public): https://github.com/hussainali-code/SQE-Dolibarr-Testing · baseline `697bf01970740a3339cd99cf055b4428fc5e051c`
 
-> **Integrity rules (teacher's announcement + brief §7)**
-> - Every screenshot / report / pipeline run must come from **you** performing the task — not from an AI agent.
-> - Every AI-assisted output must be in `docs/ai-use-record.md`, and **you must be able to explain every line** in the viva.
-> - Write analyses in your own words; do **not** reuse the brief's ERPNext example data (keyboards 10/4/7). Our data: product `SQE-KB-01`, warehouses `WH-A`/`WH-B`, quantities 30/29/31 etc.
-> - Each member commits **their own work from their own GitHub account** (history is checked).
+Legend: ✅ done · 🟡 partly · ⬜ to do · 👤 must be done by the person (screenshot / tool run / own words)
 
-Legend: ✅ done · 🟡 in progress · ⬜ to do · 👤 manual task for a human (screenshots / browser / GitHub settings)
+> Rules that still apply: every screenshot and tool run is done by the member who owns it; every AI-assisted part is in
+> `docs/ai-use-record.md`; everything in the repo must be explainable in the viva (brief §7, viva rule).
+> `main` is protected: **all changes go through a pull request** that passes `quality-gate`.
 
 ---
 
-## 0. Ownership
+## 1. Status against the marking rubric
 
-| Area | Owner | Viva examined on |
-|---|---|---|
-| (1) SonarQube, CC by hand, white-box unit tests, MCC/MC-DC, mutation, CI | **M1** | M1 |
-| (2) OpenAPI spec, EP/BVA generator, API & integration tests | **M2** | M2 |
-| (3a) UC-03 *Transfer stock between warehouses*, UC-04 *Review stock & movement history* (+Playwright), **Security** | **M1** | M1 |
-| (3b) UC-01 *Receive stock*, UC-02 *Dispatch stock* (+Playwright), **Usability/accessibility**, **Performance & recovery** | **M2** | M2 |
-| Test plan, estimates, risk register, exit criteria, traceability, defects + RCA + Pareto, weekly reports, completion report | **both** | both |
-
-(Brief §6: "Pairs split area 3" and "two use cases per member" — this split satisfies both. **M2 to confirm.**)
-
----
-
-## Phase 0 — Set-up (both) ✅/👤
-
-- ✅ Docker stack (`docker-compose.yml`), scripts `start/stop/reset/seed.sh`, `get-dolibarr-src.sh` (pins and verifies baseline).
-- ✅ Baseline recorded: tag 20.0.0, commit `697bf019…` (same as Docker image).
-- 👤 Each member: install wizard, enable Products + Stocks, negative stock **off**, API key in `.env`.
-- 👤 Create test users **Stock Manager** (stock read + create) and **Warehouse Viewer** (stock read only).
-- 👤 Register the repository in the section's Google Sheet (if not done).
-
-## Phase 1 — Test basis & test management (both) 🟡
-
-- ✅ (M2) `docs/test-plan/test-basis.md` — team test basis: FR-1..FR-9, BR-1..BR-4, roles *Stock Manager* (`admin`) and
-  *Warehouse Clerk* (`operator`), assumptions A1–A4.
-- ✅ (M1) `docs/unit-testing/white-box-test-basis.md` — code-level refinement with a mapping to the team IDs.
-- 🟡 (M2 draft) `docs/test-plan/test-plan.md` — scope, risk-based approach, roles, environment, data, schedule,
-  entry/exit/suspension/resumption, three-point estimates. **Both:** review; fill *actual effort* at the end; fix the
-  section letter (repo says **B**).
-- 🟡 (M2 draft) `docs/risk-register/risk-register.md` — R01–R10 product, P01–P04 project. **Both:** review scores.
-- 🟡 `docs/test-plan/traceability.md` — API column (M2) ✅, Unit column (M1) ✅, E2E column ⏳.
-- 🟡 `docs/defects/defect-log.md` — D-01…D-06 (M2), D-09, D-10 (M1). 👤 file GitHub issues, RCA for ≥ 2 majors, Pareto.
-- ⬜ Weekly reports `docs/weekly-reports/week-N.md` — progress vs plan, control actions, GQM (defect density,
-  requirements coverage, reopen rate).
-- ⚠️ **Team decision needed:** the team basis uses the brief's ERPNext example data (keyboards, 10 / 4 / 7). The brief
-  says the example is "illustration only" and submissions are compared across groups — consider changing the scenario
-  quantities/names (e.g. `SQE-KB-01`, 30 / 29 / 31) in the test basis, seed and API tests.
-
-## Phase 2 — M1: static analysis + white-box (✅ code done, 👤 evidence)
-
-- ✅ Harness: real Dolibarr classes + `ScriptedDB` (no DB) — `tests/team/unit/`.
-- ✅ 150 tests: EP, 3-point BVA, decision tables, state transitions, **MCC (8) + MC/DC pairs** for BR-2.
-- ✅ **100 % statement and 100 % branch** coverage (Xdebug) of `_create`, `livraison`, `reception`, `correct_stock`, `post`.
-- ✅ Defects D-01, D-09, D-10, D-03 found — drafts in `docs/defects/defects-found-by-unit-tests.md`.
-- ✅ CC worksheet for `StockMovements::post()` (V(G) = 12) — `docs/static-analysis/cyclomatic-complexity.md`.
-- 👤 Run SonarQube yourself, fill `docs/static-analysis/sonarqube-report.md`, screenshots.
-- 👤 Redraw the CFG by hand, compare with Sonar's value.
-- 👤 Reproduce D-01 and D-10 in the running app (UI / API), screenshot, **file GitHub issues** (severity, priority, status, triage).
-
-## Phase 3 — M1: mutation + CI (✅ code done, 👤 evidence)
-
-- ✅ Infection scoped to the 5 methods; **4 custom operators** (BR-1..BR-4); 3 iterations 72 % → 89.6 % → **92.3 %**.
-- ✅ Survivor analysis (149 killed after analysis, 57 equivalent with reasons) — `docs/mutation/mutation-analysis.md`.
-- ✅ `ci.yml`: unit + coverage gate, mutation gate, SonarQube + quality gate, aggregating `quality-gate`; no escape hatches.
-- 👤 SonarQube Cloud project + secrets `SONAR_TOKEN`, `SONAR_HOST_URL`; branch protection on `main` requiring `quality-gate`.
-- ⬜ (after M2 adds API/E2E jobs) **blocked PR** + **fix PR (fails before / passes after)** — `docs/ci/ci-pipeline.md` §3–4.
-
-## Phase 4 — M2: OpenAPI + generator + API tests ✅ (first version pushed by M2)
-
-- OpenAPI 3 spec for `POST/GET /stockmovements`, `GET /products/{id}`, `GET /warehouses/{id}` — **check the facts**:
-  qty is **signed** (negative = dispatch), `type` 0/3 = increase, 1/2 = decrease, qty 0 → **503**, over-dispatch → **503**,
-  missing right → 403, `product_id`/`warehouse_id` `{@min 1}`. There is **no** max qty in Dolibarr — any max is an assumption.
-- Generator (Python) reads the spec → EP classes + 3-point BVA per constrained input → JSON consumed by the API tests.
-  Viva: change two constraints (e.g. `minimum` of warehouse_id, a `maxLength` of `movementlabel`), regenerate, show diff.
-- API tests (pytest + requests or node:test): EP/BVA on **every** input with **one invalid value per test**, rule
-  rejections (BR-1, BR-4), repeated identical request (document: Dolibarr creates duplicates — no idempotency key),
-  **read-back** of the shared record (`GET /products/{id}` stock / `GET /stockmovements`) after success **and** after rejection,
-  D-01 scenario as an API test (expected behaviour), endpoint weaknesses (D-03 503, no idempotency, swapped dates D-10).
-- ✅ `api-tests` job in `ci.yml`, part of `quality-gate.needs`.
-
-## Phase 5 — Use cases + Playwright (M1: UC-03, UC-04 · M2: UC-01, UC-02) ⬜
-
-Each use case: actor, pre/postconditions, main flow, **≥ 2 alternative + ≥ 2 exception flows**; every flow automated in
-Playwright (Chromium) asserting the **message shown and the postcondition** (read back via UI or API).
-Real UI: `product/stock/product.php?id=<id>` → *Correct stock* (`action=correction`) / *Transfer stock* (`action=transfert`),
-movement list `product/stock/movement_list.php`.
-- UC-01 Receive (M2) · UC-02 Dispatch incl. BR-1 rejection then correction (M2)
-- UC-03 Transfer between WH-A and WH-B (M1): alt — transfer all stock; transfer with label/inventory code · exc — qty > stock; same source & target warehouse
-- UC-04 Review stock & history (M1): alt — filter by warehouse; filter by date · exc — Warehouse Viewer cannot see *Correct stock*; unknown product id
-- Add `e2e-tests` job to CI (M2) — reuse the `api-tests` job steps (docker compose → setup.sh → seed.sh) then `npx playwright test`; add it to `quality-gate.needs`.
-
-## Phase 6 — Usability & accessibility (M2) ⬜
-
-- Two Playwright task tests (one per workflow); one submits a value the rule rejects, checks the error explains the fix,
-  corrects and succeeds; one drives the form **by keyboard only** (Tab order → required fields → submit with Enter) — do
-  **not** call `.focus()` directly.
-- Lighthouse (accessibility, best practices, SEO) on each key screen + full axe-core scan; de-duplicate issues; per issue:
-  element, user impact, fix. Fix one screen (own HTML copy is allowed), rerun both tools, before/after table.
-
-## Phase 7 — Security (M1) ⬜
-
-- Routes & data of both workflows; access matrix (Stock Manager vs Warehouse Viewer × view / receive / dispatch / correct / API POST).
-- Playwright verifies **≥ 4 access decisions** (≥ 1 allowed, ≥ 1 denied): role, action, expected, observed, evidence (screenshot/trace).
-- OWASP ZAP **passive** while Playwright runs (ZAP proxy on **:8090**, Playwright `use.proxy`), review ≥ 2 controls
-  (session cookie flags HttpOnly/SameSite/Secure, CSRF token on the form, role checks) and corroborate in source.
-- Dependency audit (OWASP Dependency-Check or `composer audit` on Dolibarr's `composer.json` + JS libs): packages, versions,
-  component, evidence, impact, correction. A documented set of verified controls also earns credit.
-
-## Phase 8 — Performance & recovery (M2) ⬜
-
-- Operation: `POST /stockmovements` (receipt). Set limits **before** running (e.g. p95 ≤ 800 ms, < 1 % unexpected failures) and justify.
-- k6: 1 VU and ≥ 5 VUs, **each twice**, ≥ 60 s measured after ramp-up, same build/machine/data; report p95, req/s, failure %.
-- Recovery: test double / `docker pause` of the DB before the write completes → verify persisted state, restore, retry,
-  assert final stock and **no duplicate** movement — in the API test runner with real assertions (not `console.assert`).
-
-## Phase 9 — Defects, reports, submission (both) ⬜
-
-- GitHub Issues for every defect; RCA (5 Whys + fishbone) for ≥ 2 major ones (D-01 done in draft; D-10 next); Pareto by category.
-- Test completion report: tested / not tested, deviations, open defects, residual risk per risk, **release or hold** with
-  actual vs target for the 3 release criteria.
-- PDF report (scope, risk register, traceability, results per activity, area ownership, AI-use record, evidence links, per-finding root cause/severity/risk/fix)
-  + `Project_24I-3029_24I-3073_B.zip` **including `.git`**.
+| Component (marks) | Owner | Status | What is left |
+|---|---|---|---|
+| System and scope (5) | both | ✅ | – (check: section sheet registration done) |
+| Static analysis (5) | M1 | ✅ | M1 rephrases the interpretation in own words |
+| Test plan, estimation, traceability (7) | both | 🟡 | actual effort, EC-2 threshold, final traceability status |
+| Risk register, exit criteria (5) | both | 🟡 | residual risk per risk |
+| White-box unit testing (16) | M1 | ✅ | viva drill |
+| API and integration (10) | M2 | ✅ | viva drill |
+| Automated test data generation (7) | M2 | 🟡 | committed "change two constraints → regenerate → diff" evidence |
+| Use case specification (3) | both | ✅ | UC1–UC2 (M2), UC3–UC4 (M1) |
+| Use case test automation (6) | both | ✅ | UC1–UC4 green in CI; stabilise flaky E2E-UC1-KB (M2) |
+| Mutation and CI (8) | M1 | ✅ | blocked PR #17, fix PR #18 done |
+| Usability and accessibility (5) | M2 | 🟡 | **Lighthouse before/after numbers** still "(fill in)" |
+| Defensive security (6) | M1 | ✅ | after PR #21 merges |
+| Performance and recovery (5) | M2 | 🟡 | **4 official k6 runs** — results table empty |
+| Defects and RCA (7) | both | 🟡 | issue bodies empty (15 issues), Pareto %, final statuses |
+| Monitoring and completion report (5) | both | ⬜ | **weekly reports, GQM, completion report, release/hold** |
+| Viva, live task, AI-use record (20) | each | 🟡 | AI-record "(fill in)" cells, prompts folder, rehearsal |
 
 ---
 
-## Dependencies — when M1 must wait for M2
+## 2. Member 1 (24i-3029)
 
-| M1 task | Waits for |
-|---|---|
-| Blocked PR + fix PR | ✅ `api-tests` is in CI; still waiting for M2's `e2e-tests` job (Playwright) so "all tests" run |
-| Traceability matrix, risk register, test plan, weekly reports, completion report | M2's test IDs and results |
-| Pareto analysis | all defects from both members |
-| Final PDF + ZIP | everything |
-| UC-03/UC-04 Playwright set-up | nothing — can share M2's `playwright.config` or create it; agree folder `tests/team/e2e/` |
-| Security (ZAP) | nothing (but reuse the Playwright flows once they exist) |
+| # | Task | Type | Output |
+|---|---|---|---|
+| M1-1 | Merge PR #21 (security evidence) | 👤 | – |
+| M1-2 | Fill the last column of **your** AI-use rows (2, 4–8, 10–12): what you checked or changed, in your words | 👤 | `docs/ai-use-record.md` |
+| M1-3 | Export your prompts (this Claude Code conversation) to `docs/ai-prompts/24i-3029/` (brief §7 "keep your prompts") | 👤 | prompts file(s) |
+| M1-4 | Rewrite in your own words: Interpretation in `sonarqube-report.md`; skim `mutation-analysis.md` §3 (E1–E20) and `white-box-test-basis.md` | 👤 | updated docs |
+| M1-5 | Draft **test completion report** (shared doc, M2 adds perf/a11y rows) | write | `docs/test-plan/test-completion-report.md` |
+| M1-6 | Final **Pareto** (counts, cumulative %, bar chart) after M2's last defects | write | `defect-log.md` § Pareto + image |
+| M1-7 | Viva drills (see §5) | 👤 | – |
 
-## Viva preparation (M1)
-Re-run one unit test and explain its assertions (e.g. UT-22 / MCC-1); explain ScriptedDB, the MC/DC pairs, why
-57 mutants are equivalent, each custom operator, CI thresholds. Live task drill: "negative stock now allowed up to −5" →
-predict: BR-1 BVA tests UT-20..22, MCC rows 1–2, UT-140, custom-operator kills, and the `unit-tests` + `mutation` gates fail.
+## 3. Member 2 (24i-3073)
+
+| # | Task | Type | Output |
+|---|---|---|---|
+| M2-1 | **k6: 4 official runs** (1 VU ×2, 5 VU ×2, ≥ 60 s steady) on one machine; fill §3 table + interpretation vs limits; commit raw output | 👤 | `performance-report.md`, `build/logs/k6-*` → `docs/evidence/m2/` |
+| M2-2 | **Lighthouse** (Accessibility / Best Practices / SEO) on S1 and S2, before and after the a11y fix; fill the "(fill in)" cells; save the HTML/JSON reports | 👤 | `accessibility-report.md`, reports in `docs/evidence/m2/` |
+| M2-3 | Paste each defect's description, steps, expected/actual and triage into the **empty GitHub issue bodies** (#2–#13; #1, #14, #15 have M1's comment) | 👤 | GitHub issues |
+| M2-4 | Generator drill evidence: change 2 constraints in the OpenAPI spec, regenerate, commit the diff of generated data (then revert) | 👤 | commit / short note in API docs |
+| M2-5 | Stabilise **E2E-UC1-KB** (failed once in CI on timing) | code | `uc1-receive.spec.js` |
+| M2-6 | Fill your AI-use rows (1, 3, 9) + export prompts to `docs/ai-prompts/24i-3073/` | 👤 | AI record |
+| M2-7 | Risk register: residual likelihood/impact after testing for each risk | write | `risk-register.md` |
+
+## 4. Shared (decide who writes each; both must be able to explain all)
+
+| # | Task | Suggested owner | Notes |
+|---|---|---|---|
+| S-1 | ⚠️ **Replace the brief's example data** (keyboard, 10 / 4 / 6 / 7) in `test-basis.md`, `seed.sh` (`KBD-001`) and UC1/UC2 + API tests | M2 (their files) | Brief: the ERPNext example is "illustration only" and work is compared across groups — identical numbers are an avoidable plagiarism flag. Suggest 30 / 12 / 18 / 31 as M1 uses |
+| S-2 | **Weekly reports** `docs/weekly-reports/week-1.md` (22–28 Nov) and `week-2.md` (29 Nov – submission): progress vs plan, control actions taken (e.g. Sonar new-code fix, Infection timeout, reset.sh/seed.sh macOS fixes, area-3 handover), GQM | M1 drafts, M2 adds | GQM now: defect density = 15 defects / 20.3 kLOC ≈ 0.74 per kLOC; requirements coverage 9 / 9 FR; reopen rate 0 / 15 |
+| S-3 | Test plan: **actual effort** column from the weekly reports; set **EC-2 to ≥ 90 %** (CI gate is 90 %, plan says 80 %); change log v1.1 | M1 | |
+| S-4 | Traceability: final status per FR (FR-6/FR-7 note: D-01 fixed in our patched source, still open in the Docker app) | M1 | |
+| S-5 | Defect log: final statuses (D-01 *Fixed in baseline*, issue #1 closed), triage comment on every issue | M2 | |
+| S-6 | **Test completion report** with release criteria EC-1, EC-3, EC-4 (actual vs target) and a **release / hold** decision. Current evidence points to **HOLD**: EC-1 met (100 %), EC-3 pending k6, EC-4 not met (D-11 *lost update* is Critical and open) | M1 drafts | |
+| S-7 | README final check: upstream URL + licence + baseline, setup/reset commands, tool versions table, links to the blocked PR (#17) and documented fix (#18) | M1 | |
+| S-8 | **PDF report** (scope, risk register, traceability, results per activity, area ownership, AI-use record, evidence links, test management docs, per-finding root cause / severity / risk / fix, release decision) | both | file `Project_24I-3029_24I-3073_B.pdf` |
+| S-9 | **ZIP of the repo including `.git`** after the last merge, CI green on `main` | M1 | `Project_24I-3029_24I-3073_B.zip` |
+
+---
+
+## 5. Viva preparation (each member, individually)
+
+- Re-run one of your tests and explain each assertion (M1: UT-22 / MCC-1 / UT-29; M2: an AT-GEN case and AT-23).
+- Live task drill, e.g. "negative stock now allowed down to −5": predict which tests fail (UT-20..22, MCC rows, UT-140,
+  custom operator BR-2, API AT-04/AT-07, E2E UC2-E1/UC3-E1) and which gate goes red (`unit-tests`, `mutation`,
+  `api-tests`, `e2e-tests` → `quality-gate`), make the change on a branch, show the PR.
+- Updated-spec drill (M2): change a constraint in the OpenAPI spec, regenerate, show the new BVA values and failing tests.
+- Know every component, including the other member's: the viva can reduce any component to zero.
+
+## 6. Order of work
+
+1. Today: merge #21 · M2 starts M2-1 (k6) and M2-2 (Lighthouse) — longest tasks · decide S-1.
+2. Next: S-1 data change (if agreed) → CI green · issue bodies (M2-3) · AI-record cells + prompts (M1-2/3, M2-6).
+3. Then: weekly reports, Pareto, residual risk, actual effort, completion report (S-2 … S-6).
+4. Last: README check, PDF, final CI run on `main`, ZIP with `.git`, submit; rehearse the viva together.

@@ -48,8 +48,8 @@ Run: `bash tests/team/security/zap-passive.sh` — ZAP 2.17.0 (Docker, daemon, *
 | Risk | Alert (CWE) | Where / evidence | Assessment (corroborated by source/config) | Fix | Risk reg. |
 |---|---|---|---|---|---|
 | High | PHP Version with Known Vulnerabilities (1395) | `X-Powered-By: PHP/8.2.7` | True: image ships PHP 8.2.7 (June 2023); later 8.2.x releases fix CVEs. Also discloses version | Rebuild image on current PHP 8.2.x; `expose_php=Off` | R11 |
-| Medium | Cross-Domain Misconfiguration (264) | API: `Access-Control-Allow-Origin: *` | True: hard-coded in `api/index.php:63`. Auth is a header key (not a cookie) so a foreign site cannot ride a session, but any page holding a stolen key can call the API from a browser | Allow-list origins via config | S-1 |
-| Medium | CSP Header Not Set (693) | all pages | True: `main.inc.php:1663-1717` sets nosniff, X-Frame-Options, Referrer-Policy but no CSP | Set Dolibarr's `MAIN_SECURITY_FORCECSP` / `MAIN_SECURITY_FORCECSPRO` (code at `main.inc.php:1684-1717`; empty by default) | S-2 |
+| Medium | Cross-Domain Misconfiguration (264) | API: `Access-Control-Allow-Origin: *` | True: hard-coded in `api/index.php:76-80` for every API call (and `:61-67` for preflight `OPTIONS`; checked by 24i-3029). Restler's own CORS option (`Defaults::$crossOriginResourceSharing`) is off, so the header comes from Dolibarr. Auth is a header key (not a cookie) so a foreign site cannot ride a session, but any page holding a stolen key can call the API from a browser | Allow-list origins via config | S-1 |
+| Medium | CSP Header Not Set (693) | all pages | True: `main.inc.php:1663-1752` sets nosniff, X-Frame-Options, Referrer-Policy but no CSP | Set Dolibarr's `MAIN_SECURITY_FORCECSP` / `MAIN_SECURITY_FORCECSPRO` (report-only at `main.inc.php:1683-1718`, enforced at `:1720-1752`; both empty by default) | S-2 |
 | Medium | Absence of Anti-CSRF Tokens (352) | login + correction forms | **False positive**: forms carry a field named `token` (not in ZAP's default token-name list); server checks it — a POST with a stale token returned **403** | Add `token` to ZAP's anti-CSRF token names | – |
 | Low | X-Content-Type-Options missing (693) | API JSON responses | True for `/api/*` only (UI pages send `nosniff`) | Send header from Restler responses | S-2 |
 | Low | X-Powered-By leak (497) | `Luracast Restler v3.1.0`, `PHP/8.2.7` | True | Remove header | S-3 |
@@ -65,8 +65,8 @@ Run: `bash tests/team/security/zap-passive.sh` — ZAP 2.17.0 (Docker, daemon, *
 | CSRF protection | Every form has `token`; replaying a stale token → 403 | `main.inc.php` token check, `newToken()` | Verified |
 | Role checks UI | Clerk denied warehouse/setup/user pages; allowed stock correction | `accessforbidden()` + `hasRight()` in each page | Verified (ACC-01…08) |
 | Role checks API | Movement creation checks wrong right | `api_stockmovements.class.php:178` | **Defect D-02** |
-| Error handling | SQL error text returned by API | `api_stockmovements.class.php:205` | **Defect D-04** |
-| Security headers | nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy same-origin present; CSP absent | `main.inc.php:1663-1717` | Partly (S-2) |
+| Error handling | SQL error text returned by API | `api_stockmovements.class.php:201-205` (errors of `_create()` are joined into the 503 message) | **Defect D-04** |
+| Security headers | nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy same-origin present; CSP absent | `main.inc.php:1663-1752` | Partly (S-2) |
 
 ## 5. Dependency audit
 

@@ -145,6 +145,9 @@ jobs:
           args: >
             -Dsonar.organization=hussainali-code
             -Dsonar.projectKey=hussainali-code_SQE-Dolibarr-Testing
+            -Dsonar.projectVersion=20.0.0-baseline
+          # New code = "since previous version". The first cloud analyses (before the baseline commit existed) created
+          # all upstream issues as "new"; the version label above starts a fresh new-code period after them.
 
       - name: Wait for the SonarQube quality gate
         uses: SonarSource/sonarqube-quality-gate-action@v1

@@ -7,7 +7,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 | ID | Title | Severity | Priority | Category (Pareto) | Found by | Risk | Status | Triage | Issue |
 |---|---|---|---|---|---|---|---|---|---|
-| D-01 | Negative-stock rule bypassed when product has no stock row in the warehouse | Critical | P1 | Code logic | AT-07, AT-GEN qty min-1 | R01 | Open | Defer (upstream) — fix in our patch PR for the demo | #1 |
+| D-01 | Negative-stock rule bypassed when product has no stock row in the warehouse | Critical | P1 | Code logic | AT-07, AT-GEN qty min-1 | R01 | Fixed in baseline (patch) | Fixed locally by our patch PR (`patches/`); upstream still affected | #1 |
 | D-02 | API create-movement checks the warehouse right (1002) instead of the movement right (1005) | Major | P2 | Permissions | AT-23 | R04 | Open | Defer (upstream) | #2 |
 | D-03 | Client errors (qty 0, unknown product/warehouse, over-dispatch, long label) return HTTP 503 | Major | P2 | API contract | AT-04b, AT-GEN | R05 | Open | Defer (upstream) | #3 |
 | D-04 | Raw SQL error text returned to API clients | Major | P2 | Security / info disclosure | AT-GEN warehouse_id, movementlabel | R05, R09 | Open | Defer (upstream) | #4 |

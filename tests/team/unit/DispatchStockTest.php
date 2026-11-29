@@ -180,23 +180,23 @@ final class DispatchStockTest extends DolibarrTestCase
     }
 
     /**
-     * BR-3 disallowed transition NONE -> NEGATIVE.
-     * Expected by the test basis: with negative stock disabled, dispatching from a warehouse where the
-     * product has NO stock line must be rejected.
-     * Observed in Dolibarr 20.0.0: the guard is wrapped in isset($product->stock_warehouse[$id]) so the
-     * check is skipped and a negative line is INSERTED.  => Defect D-01 (see docs/defects).
-     * This test documents the ACTUAL behaviour so the suite stays green; the expected behaviour is
-     * asserted in the API test suite and tracked in the GitHub issue.
+     * BR-3 disallowed transition NONE -> NEGATIVE (defect D-01, GitHub issue #1).
+     * With negative stock disabled, dispatching from a warehouse where the product has NO stock line must be
+     * rejected like any other over-dispatch (-8, rollback, nothing written).
+     * Dolibarr 20.0.0 skipped the check because of isset($product->stock_warehouse[$id]) (mouvementstock.class.php:449);
+     * fixed by patches/D-01-negative-stock-without-line.patch, applied to the baseline by scripts/get-dolibarr-src.sh.
      */
-    #[TestDox('UT-29 BR-3 NONE->NEGATIVE: Dolibarr ACCEPTS dispatch from a warehouse with no stock line (D-01)')]
-    public function testDefectDispatchFromWarehouseWithoutLineIsAccepted(): void
+    #[TestDox('UT-29 BR-3 NONE->NEGATIVE: dispatch from a warehouse with no stock line is rejected (D-01 fixed)')]
+    public function testDispatchFromWarehouseWithoutLineIsRejected(): void
     {
         $this->givenProduct(1, 0, 30, 0, 0, [2 => 30]);  // stock exists only in warehouse 2
         $this->givenStockLine(1, 1, null);                // no line in warehouse 1
 
         $result = $this->newMovement()->livraison($this->user, 1, 1, 5, 0, 'from empty warehouse');
 
-        $this->assertGreaterThan(0, $result, 'D-01: movement is accepted although warehouse 1 holds nothing');
-        $this->assertCount(1, $this->db->queriesMatching('/^INSERT INTO llx_product_stock \(reel, fk_entrepot, fk_product\) VALUES \(-5, 1, 1\)$/'));
+        $this->assertSame(-8, $result, 'D-01: dispatch from a warehouse holding nothing must be rejected');
+        $this->assertCount(0, $this->db->queriesMatching('/^INSERT INTO llx_product_stock /'));
+        $this->assertCount(0, $this->db->queriesMatching('/^INSERT INTO llx_stock_mouvement/'));
+        $this->assertSame(1, $this->db->rollbacks);
     }
 }

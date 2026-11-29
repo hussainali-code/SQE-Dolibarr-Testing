@@ -12,18 +12,18 @@ test.describe('UC1 — Receive stock', () => {
     await d.login(page, 'manager');
   });
 
-  test('E2E-UC1-M main flow: receive 10 units -> balance 10', async ({ page, request }) => {
+  test('E2E-UC1-M main flow: receive 30 units -> balance 30', async ({ page, request }) => {
     await d.openCorrection(page, product.id);
-    await d.fillCorrection(page, { direction: 'add', qty: 10 });
+    await d.fillCorrection(page, { direction: 'add', qty: 30 });
     await d.save(page);
 
     // Result shown to the user
-    await expect(d.stockCell(page)).toHaveText('10');
+    await expect(d.stockCell(page)).toHaveText('30');
     // Postconditions: shared record + one history row
-    expect(await d.apiStock(request, product.id)).toBe(10);
+    expect(await d.apiStock(request, product.id)).toBe(30);
     const rows = await d.apiMovements(request, product.id);
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0].qty)).toBe(10);
+    expect(Number(rows[0].qty)).toBe(30);
   });
 
   test('E2E-UC1-A1 alternative: custom label is stored on the movement', async ({ page, request }) => {
@@ -38,7 +38,7 @@ test.describe('UC1 — Receive stock', () => {
 
   test('E2E-UC1-A2 alternative: Cancel creates nothing', async ({ page, request }) => {
     await d.openCorrection(page, product.id);
-    await d.fillCorrection(page, { direction: 'add', qty: 10 });
+    await d.fillCorrection(page, { direction: 'add', qty: 30 });
     await page.locator('input[name="cancel"]').click();
 
     await expect(page.locator('#nbpiece')).toHaveCount(0);       // form closed
@@ -89,8 +89,8 @@ test.describe('UC1 — Receive stock', () => {
     for (let i = 0; i < 60 && visited[visited.length - 1] !== 'save'; i++) {
       const current = visited[visited.length - 1];
       if (current === 'nbpiece') {
-        await page.keyboard.type('7');
-        await expect(page.locator('#nbpiece')).toHaveValue('7');
+        await page.keyboard.type('25');
+        await expect(page.locator('#nbpiece')).toHaveValue('25');
       }
       await page.keyboard.press('Tab');
       // wait for the focus to actually move instead of reading it immediately
@@ -112,7 +112,7 @@ test.describe('UC1 — Receive stock', () => {
       r.request().method() === 'POST' && r.url().includes('/product/stock/product.php'));
     await page.keyboard.press('Enter');
     await submitted;
-    await expect(d.stockCell(page)).toHaveText('7', { timeout: 15_000 });
-    await expect.poll(() => d.apiStock(request, product.id)).toBe(7);
+    await expect(d.stockCell(page)).toHaveText('25', { timeout: 15_000 });
+    await expect.poll(() => d.apiStock(request, product.id)).toBe(25);
   });
 });

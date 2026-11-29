@@ -51,7 +51,7 @@ Start / configure / seed / reset: `scripts/start.sh` → `scripts/setup.sh` → 
 
 ## 5. Test data
 
-Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **KBD-001** (type product, zero stock). `scripts/setup.sh` creates the users `admin` (Stock Manager) and `operator` (Warehouse Clerk). API tests create their own extra product/warehouse per test where they need a known starting balance, so tests do not depend on run order. API input values come from `tests/team/data-generator/generated-test-cases.json` produced by the generator from the OpenAPI spec.
+Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **SQE-CBL-05** (USB-C cable 2 m, type product, zero stock). `scripts/setup.sh` creates the users `admin` (Stock Manager) and `operator` (Warehouse Clerk). API tests create their own extra product/warehouse per test where they need a known starting balance, so tests do not depend on run order. API input values come from `tests/team/data-generator/generated-test-cases.json` produced by the generator from the OpenAPI spec.
 
 ## 6. Schedule
 

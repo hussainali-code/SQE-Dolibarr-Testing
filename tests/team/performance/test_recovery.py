@@ -52,10 +52,10 @@ def api():
 
 @pytest.fixture
 def stocked_product(api):
-    """New product with 10 units in the warehouse (known starting state)."""
+    """New product with 30 units in the warehouse (known starting state)."""
     wh = int(load_env()["WAREHOUSE_ID"])
     p = api.new_product()
-    assert api.move(p, wh, 10, "REC setup").status_code == 200
+    assert api.move(p, wh, 30, "REC setup").status_code == 200
     return p, wh
 
 
@@ -83,12 +83,12 @@ def test_REC01_db_down_before_write_then_retry(api, stocked_product):
     wait_until_api_healthy(api)
 
     # 3. Persisted state after the failure: nothing was written
-    assert api.stock(product, wh) == 10, "failed request must not change the stock"
+    assert api.stock(product, wh) == 30, "failed request must not change the stock"
     assert rows_with_label(api, product, label) == [], "failed request must not leave a history row"
 
     # 4. Retry and check the final state: +5 exactly once
     assert api.move(product, wh, 5, label).status_code == 200
-    assert api.stock(product, wh) == 15
+    assert api.stock(product, wh) == 35
     assert len(rows_with_label(api, product, label)) == 1, "no duplicate movement after retry"
 
 
@@ -105,7 +105,7 @@ def test_REC01b_db_down_returns_503(api, stocked_product):
 
 def test_REC02_db_hangs_during_write_safe_retry(api, stocked_product):
     """The client times out, but the write may still commit later. A safe client reads back
-    before retrying; then there is exactly one movement and the balance is 15."""
+    before retrying; then there is exactly one movement and the balance is 35."""
     product, wh = stocked_product
     label = f"REC-02 {uuid.uuid4().hex[:6]}"
 
@@ -126,7 +126,7 @@ def test_REC02_db_hangs_during_write_safe_retry(api, stocked_product):
     if not committed:                   # only retry when the read-back proves nothing was written
         assert api.move(product, wh, 5, label).status_code == 200
 
-    assert api.stock(product, wh) == 15
+    assert api.stock(product, wh) == 35
     assert len(rows_with_label(api, product, label)) == 1, "exactly one movement, no duplicate"
 
 
@@ -144,4 +144,4 @@ def test_REC02b_blind_retry_after_timeout_creates_no_duplicate(api, stocked_prod
     api.move(product, wh, 5, label)     # naive client: retries without reading back
     time.sleep(2)
     assert len(rows_with_label(api, product, label)) == 1
-    assert api.stock(product, wh) == 15
+    assert api.stock(product, wh) == 35

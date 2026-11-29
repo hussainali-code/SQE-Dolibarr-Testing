@@ -65,13 +65,13 @@ fi
 echo ""
 
 # ── 2. Create Test Product ───────────────────────────────
-echo "[2/3] Creating test product (KBD-001 — Test Keyboard)..."
+echo "[2/3] Creating test product (SQE-CBL-05 — USB-C cable 2 m)..."
 PROD_RESPONSE=$(curl -s -X POST "$BASE/products" \
     -H "$HDR_KEY" \
     -H "$HDR_JSON" \
     -d '{
-        "ref": "KBD-001",
-        "label": "Test Keyboard",
+        "ref": "SQE-CBL-05",
+        "label": "USB-C cable 2 m",
         "type": 0,
         "status": 1,
         "status_buy": 1,
@@ -86,7 +86,7 @@ if [[ "$PRODUCT_ID" =~ ^[0-9]+$ ]]; then
 else
     echo "  ⚠️   Could not parse product ID. Check response above."
     echo "       If product already exists, get its ID from:"
-    echo "       curl -H 'DOLAPIKEY: \$DOLAPIKEY' $BASE/products?sqlfilters=(t.ref:=:'KBD-001')"
+    echo "       curl -H 'DOLAPIKEY: \$DOLAPIKEY' $BASE/products?sqlfilters=(t.ref:=:'SQE-CBL-05')"
     read -p "  Enter product ID manually: " PRODUCT_ID
 fi
 

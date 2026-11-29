@@ -25,8 +25,8 @@ Form fields: *Warehouse* (`#id_entrepot`), movement direction (`#mouvement`: **A
 |---|---|---|
 | 1 | Opens the product card and the *Stock* tab | Shows stock per warehouse (none yet) |
 | 2 | Clicks **Correct stock** | Shows the correction form |
-| 3 | Selects warehouse *SQE Test Warehouse*, direction **Add**, enters **10** units | |
-| 4 | Clicks **Save** | Creates the movement, updates the balance, shows the stock table with **10** for WH-TEST |
+| 3 | Selects warehouse *SQE Test Warehouse*, direction **Add**, enters **30** units | |
+| 4 | Clicks **Save** | Creates the movement, updates the balance, shows the stock table with **30** for WH-TEST |
 
 **Alternative flows**
 
@@ -53,7 +53,7 @@ Form fields: *Warehouse* (`#id_entrepot`), movement direction (`#mouvement`: **A
 | Actor | Stock Manager or Warehouse Clerk |
 | Goal | Record goods leaving a warehouse without allowing stock below zero |
 | Requirements | FR-3, FR-5, FR-6, FR-7, FR-8; BR-2, BR-3 |
-| Preconditions | Actor logged in with right 1005; product has stock **10** in WH-TEST (from UC1); negative stock disabled |
+| Preconditions | Actor logged in with right 1005; product has stock **30** in WH-TEST (from UC1); negative stock disabled |
 | Postconditions (success) | Stock = previous − quantity; one new movement row with qty −N |
 | Postconditions (failure) | Stock unchanged; no movement row; error says the stock is not enough |
 
@@ -62,21 +62,21 @@ Form fields: *Warehouse* (`#id_entrepot`), movement direction (`#mouvement`: **A
 | Step | Actor | System |
 |---|---|---|
 | 1 | Opens product → *Stock* tab → **Correct stock** | Shows the form |
-| 2 | Selects WH-TEST, direction **Delete**, enters **4** | |
-| 3 | Clicks **Save** | Records the dispatch; stock table shows **6** |
+| 2 | Selects WH-TEST, direction **Delete**, enters **12** | |
+| 3 | Clicks **Save** | Records the dispatch; stock table shows **18** |
 
 **Alternative flows**
 
 | ID | At step | Flow | Expected result | Test |
 |---|---|---|---|---|
-| UC2-A1 | 2 | Actor dispatches the **whole balance** (6 of 6) — BVA at the limit | Accepted; stock becomes 0 (state IN_STOCK → EMPTY) | E2E-UC2-A1 |
+| UC2-A1 | 2 | Actor dispatches the **whole balance** (30 of 30) — BVA at the limit | Accepted; stock becomes 0 (state IN_STOCK → EMPTY) | E2E-UC2-A1 |
 | UC2-A2 | 3 | Actor clicks **Cancel** | No movement; stock unchanged | E2E-UC2-A2 |
 
 **Exception flows**
 
 | ID | At step | Flow | Expected result | Test |
 |---|---|---|---|---|
-| UC2-E1 | 3 | Quantity **7** > stock **6** (BR-2) | Rejected with an error explaining there is not enough stock in the source warehouse; stock still 6. Actor corrects to **1**, saves → accepted, stock 5 | E2E-UC2-E1 |
+| UC2-E1 | 3 | Quantity **19** > stock **18** (BR-2, balance + 1) | Rejected with an error explaining there is not enough stock in the source warehouse; stock still 18. Actor corrects to **5**, saves → accepted, stock 13 | E2E-UC2-E1 |
 | UC2-E2 | 3 | Dispatch **1** from a warehouse where the stock is **0** (BR-3 disallowed EMPTY → NEGATIVE) | Rejected; stock stays 0 | E2E-UC2-E2 (fails → **D-01**) |
 | UC2-E3 | 3 | *Number of units* blank | Error "Field 'Number of units' is required"; stock unchanged | E2E-UC2-E3 |
 

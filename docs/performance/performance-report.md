@@ -64,10 +64,10 @@ The dependency that fails is the database container.
 
 | Test | Failure injected | Persisted state after failure | Restore + retry | Final state | Result |
 |---|---|---|---|---|---|
-| REC-01 | DB stopped before the write | Stock 10 (unchanged), no history row | `docker start`, wait until the API answers, retry once | Stock 15, exactly 1 row with the label | **Pass** |
+| REC-01 | DB stopped before the write | Stock 30 (unchanged), no history row | `docker start`, wait until the API answers, retry once | Stock 35, exactly 1 row with the label | **Pass** |
 | REC-01b | Same | API answered **HTTP 202 "Accepted"** with an HTML maintenance page | — | — | XFAIL → **D-12** (should be 503; a 2xx response misleads clients into thinking the write may have worked) |
-| REC-02 | DB paused during the write (client times out after 5 seconds) | Write committed later, after unpause (1 row, stock 15) | Read back first; retry only if nothing was written | Stock 15, 1 row | **Pass** (safe client) |
-| REC-02b | Same | — | Blind retry | 2 rows, stock 20 | XFAIL → **D-13** (no idempotency key, so a duplicate can occur on retry) |
+| REC-02 | DB paused during the write (client times out after 5 seconds) | Write committed later, after unpause (1 row, stock 35) | Read back first; retry only if nothing was written | Stock 35, 1 row | **Pass** (safe client) |
+| REC-02b | Same | — | Blind retry | 2 rows, stock 40 | XFAIL → **D-13** (no idempotency key, so a duplicate can occur on retry) |
 
 **Recovery test result:** 2 passed, 2 expected failures (XFAIL).
 

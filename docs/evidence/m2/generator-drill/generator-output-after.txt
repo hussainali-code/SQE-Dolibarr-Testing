@@ -1,0 +1,10 @@
+89 input cases (42 valid, 47 invalid) + 3 business-rule cases -> C:\semester 5\SQE\Project\SQE-Dolibarr-Testing\tests\team\data-generator\generated-test-cases.json
+  BVA createStockMovement.movementlabel: ['<str len 99>', '<str len 100>', '<str len 101>']
+  BVA createStockMovement.product_id: [0, 1, 2]
+  BVA createStockMovement.qty: [-501, -500, -499, 499, 500, 501, -1, 0, 1]
+  BVA createStockMovement.type: [-1, 0, 1, 2, 3, 4]
+  BVA createStockMovement.warehouse_id: [0, 1, 2]
+  BVA getProduct.id: [0, 1, 2]
+  BVA getProduct.includestockdata: [-1, 0, 1, 2]
+  BVA listStockMovements.limit: [0, 1, 2, 499, 500, 501]
+  BVA listStockMovements.page: [-1, 0, 1]

@@ -26,6 +26,8 @@ Every case changes **one** input; all others keep the valid `example` from the s
 
 ## Demonstrating a spec change (brief: "change two constraints, regenerate, show the effect")
 
+One command does all the steps below and saves the evidence: `bash tests/team/data-generator/spec-change-drill.sh` → [docs/evidence/m2/generator-drill/](../../../docs/evidence/m2/generator-drill/README.md) (qty ±999 999 → ±500, label 255 → 100).
+
 1. Keep the current output: `cp tests/team/data-generator/generated-test-cases.json build/cases-before.json`
 2. Edit `openapi-spec.json`, for example:
    - `qty.minimum` −999999 → **−500** and `qty.maximum` 999999 → **500**

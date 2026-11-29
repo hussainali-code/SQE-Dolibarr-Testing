@@ -1,4 +1,4 @@
-# Use Case Specifications (Member 2 — 24i-3073)
+# Use Case Specifications (UC1–UC2: 24i-3073 · UC3–UC4: 24i-3029)
 
 Derived from FR-1 … FR-9 and BR-2/BR-3/BR-4 in [test-basis.md](../test-plan/test-basis.md).
 Screen used by both: **Product card → *Stock* tab → *Correct stock*** (`/product/stock/product.php?id=<id>&action=correction`).
@@ -79,3 +79,82 @@ Form fields: *Warehouse* (`#id_entrepot`), movement direction (`#mouvement`: **A
 | UC2-E1 | 3 | Quantity **7** > stock **6** (BR-2) | Rejected with an error explaining there is not enough stock in the source warehouse; stock still 6. Actor corrects to **1**, saves → accepted, stock 5 | E2E-UC2-E1 |
 | UC2-E2 | 3 | Dispatch **1** from a warehouse where the stock is **0** (BR-3 disallowed EMPTY → NEGATIVE) | Rejected; stock stays 0 | E2E-UC2-E2 (fails → **D-01**) |
 | UC2-E3 | 3 | *Number of units* blank | Error "Field 'Number of units' is required"; stock unchanged | E2E-UC2-E3 |
+
+---
+
+# Use Cases of Member 1 — 24i-3029
+
+Same screens and roles; one extra warehouse **SQE Transfer Warehouse**, created by the tests through the API if
+it does not exist. Automated in `tests/team/e2e/uc3-transfer.spec.js` and `uc4-history.spec.js`. Quantities are our own
+(30 / 12 / 31), not the brief's example.
+
+Transfer form (`product.php?id=<id>&action=transfert`, button **Transfer stock**): *Warehouse source* (`#id_entrepot`),
+*Warehouse target* (`#id_entrepot_destination`), *Number of units* (`nbpiece`), *Label* (`label`), *Inventory code*
+(`inventorycode`), **Save** / **Cancel**. Server checks: `product/stock/product.php:341-500`.
+
+## UC3 — Transfer stock between warehouses (WF1 + WF2 in one action)
+
+| Field | Value |
+|---|---|
+| Actor | Stock Manager (`admin`) or Warehouse Clerk (`operator`) |
+| Goal | Move units from one warehouse to another so both balances are correct |
+| Requirements | FR-2, FR-3, FR-5, FR-6, FR-7, FR-8 (a transfer = one dispatch from the source + one receipt into the target) |
+| Preconditions | Actor logged in with right 1005; product has **30** units in WH-TEST and none in SQE Transfer Warehouse |
+| Postconditions (success) | WH-TEST = 30 − n, SQE Transfer Warehouse = n, product total unchanged (30); two movements (−n in WH-TEST, +n in SQE Transfer Warehouse) with the same label |
+| Postconditions (failure) | Both balances unchanged, no new movement; the form says what to fix |
+
+**Main flow**
+
+| Step | Actor | System |
+|---|---|---|
+| 1 | Opens the product *Stock* tab, clicks **Transfer stock** | Shows the transfer form |
+| 2 | Source *SQE Test Warehouse*, target *SQE Transfer Warehouse*, **12** units | |
+| 3 | Clicks **Save** | Records −12 / +12 in one transaction; stock tab shows **18** and **12**, total 30 |
+
+**Alternative flows**
+
+| ID | At step | Flow | Expected result | Test |
+|---|---|---|---|---|
+| UC3-A1 | 2 | Transfers the **whole balance** (30 of 30) — BVA at the limit | Accepted; WH-TEST row disappears (0), SQE Transfer Warehouse = 30 | E2E-UC3-A1 |
+| UC3-A2 | 2 | Enters a label and an inventory code | Both movements carry that label and inventory code | E2E-UC3-A2 |
+| UC3-A3 | 3 | Clicks **Cancel** | No movement; balances unchanged | E2E-UC3-A3 |
+
+**Exception flows**
+
+| ID | At step | Flow | Expected result | Test |
+|---|---|---|---|---|
+| UC3-E1 | 2 | **31** units > stock 30 (BR-2) | Rejected "You don't have enough stock from your source warehouse…"; balances unchanged, no half transfer | E2E-UC3-E1 |
+| UC3-E2 | 2 | Source = target warehouse | Rejected "Source and target warehouses must differs"; balances unchanged | E2E-UC3-E2 |
+| UC3-E3 | 2 | *Number of units* blank | "Field 'Number of units' is required"; balances unchanged | E2E-UC3-E3 |
+
+## UC4 — Review stock and movement history
+
+| Field | Value |
+|---|---|
+| Actor | Stock Manager (`admin`), Warehouse Clerk (`operator`, read rights 1001 / 1004) |
+| Goal | See the current balance per warehouse and the movements that produced it (audit trail of WF1/WF2) |
+| Requirements | FR-2, FR-3, FR-8 |
+| Preconditions | Product received **30** and dispatched **12** in WH-TEST (prepared through the API) |
+| Postconditions | Nothing changes (read-only use case); the screens show the stored state |
+
+**Main flow**
+
+| Step | Actor | System |
+|---|---|---|
+| 1 | Opens the product *Stock* tab | Shows WH-TEST = **18** |
+| 2 | Opens **Stock movements** for the product (`movement_list.php?idproduct=<id>`) | Lists exactly 2 movements: +30 and −12, with label and author |
+
+**Alternative flows**
+
+| ID | At step | Flow | Expected result | Test |
+|---|---|---|---|---|
+| UC4-A1 | 2 | Filters the list by **warehouse** (product moved in WH-TEST and SQE Transfer Warehouse) | Only the movements of the chosen warehouse are listed | E2E-UC4-A1 |
+| UC4-A2 | 2 | Filters by **product ref** from the global list | Only that product's movements are listed | E2E-UC4-A2 |
+| UC4-A3 | 1-2 | Warehouse Clerk (read rights) reviews the same product | Same balance and history (read access allowed) | E2E-UC4-A3 |
+
+**Exception flows**
+
+| ID | At step | Flow | Expected result | Test |
+|---|---|---|---|---|
+| UC4-E1 | 1 | Opens the *Stock* tab of a **product id that does not exist** | No stock data shown, an error / empty page instead of another product's data | E2E-UC4-E1 |
+| UC4-E2 | 2 | Filters by a product ref that matches nothing | "No record found"; no rows | E2E-UC4-E2 |

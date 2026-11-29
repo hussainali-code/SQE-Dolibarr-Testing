@@ -35,10 +35,10 @@ for i in $(seq 1 60); do
 done
 echo "      ZAP $(curl -s "$ZAP/JSON/core/view/version/")"
 
-echo "[3/5] Running Playwright through ZAP (UC1, UC2, access matrix) ..."
+echo "[3/5] Running Playwright through ZAP (UC1-UC4, access matrix) ..."
 cd "$ROOT/tests/team/e2e"
 DOLI_BASE_URL=http://sqe_dolibarr_web ZAP_PROXY=$ZAP \
-  npx playwright test uc1-receive.spec.js uc2-dispatch.spec.js access-matrix.spec.js --reporter=line || true
+  npx playwright test uc1-receive.spec.js uc2-dispatch.spec.js uc3-transfer.spec.js uc4-history.spec.js access-matrix.spec.js --reporter=line || true
 cd "$ROOT"
 
 echo "[4/5] Waiting for the passive scanner to finish ..."

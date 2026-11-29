@@ -1,0 +1,13 @@
+diff --git a/htdocs/product/stock/class/mouvementstock.class.php b/htdocs/product/stock/class/mouvementstock.class.php
+index fd7ea01..dc1c71f 100644
+--- a/htdocs/product/stock/class/mouvementstock.class.php
++++ b/htdocs/product/stock/class/mouvementstock.class.php
+@@ -446,7 +446,7 @@ class MouvementStock extends CommonObject
+ 					return -8;
+ 				}
+ 			} else {
+-				if (isset($product->stock_warehouse[$entrepot_id]) && (empty($product->stock_warehouse[$entrepot_id]->real) || $product->stock_warehouse[$entrepot_id]->real < abs($qty))) {
++				if (empty($product->stock_warehouse[$entrepot_id]->real) || $product->stock_warehouse[$entrepot_id]->real < abs($qty)) {
+ 					$langs->load("stocks");
+ 					$this->error = $langs->trans('qtyToTranferIsNotEnough').' : '.$product->ref;
+ 					$this->errors[] = $langs->trans('qtyToTranferIsNotEnough').' : '.$product->ref;

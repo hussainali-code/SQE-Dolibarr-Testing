@@ -23,3 +23,21 @@ if [ "$ACTUAL" != "$COMMIT" ]; then
     exit 1
 fi
 echo "dolibarr-src OK at baseline $COMMIT (tag $TAG)"
+
+# ------------------------------------------------------------
+#  Local fixes on top of the baseline (patches/*.patch), e.g. D-01.
+#  Idempotent: a patch that is already applied is skipped. Set SQE_NO_PATCHES=1 for the pure baseline.
+#  Note: only the white-box gates (unit, mutation, Sonar) use dolibarr-src; the API/E2E tests run the unpatched
+#  Docker image dolibarr/dolibarr:20.0.0, so their D-01 tests still show the upstream behaviour.
+# ------------------------------------------------------------
+PATCH_DIR="$(cd "$(dirname "$0")/.." && pwd)/patches"
+if [ "${SQE_NO_PATCHES:-0}" != "1" ] && compgen -G "$PATCH_DIR/*.patch" > /dev/null; then
+    for p in "$PATCH_DIR"/*.patch; do
+        if git -C "$DEST" apply --reverse --check "$p" 2>/dev/null; then
+            echo "patch already applied: $(basename "$p")"
+        else
+            git -C "$DEST" apply "$p"
+            echo "patch applied: $(basename "$p")"
+        fi
+    done
+fi

@@ -9,7 +9,7 @@
 
 | ID | Title | Severity | Priority | Status | Triage | Issue # |
 |---|---|---|---|---|---|---|
-| D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Open | see team log | #1 |
+| D-01 | Dispatch from a warehouse without a stock line bypasses "negative stock not allowed" (unit evidence UT-29, UT-27) | Critical (team log) | P1 | Fixed in our baseline (PR, patch) | Fix via local patch; upstream still affected | #1 |
 | D-02 | API checks right 1002 instead of 1005 (unit evidence UT-172) | Major (team log) | P2 | Open | see team log | #2 |
 | D-03 | API returns 503 for client/business errors (unit evidence UT-112, UT-120) | Major (team log) | P2 | Open | see team log | #3 |
 | **D-09** | `correct_stock()` reports success when no movement was recorded | Minor | P3 | Open | Defer (upstream) | #14 |
@@ -58,6 +58,11 @@ Line 622 deletes lines whose stock reaches 0, so the situation re-appears after 
 
 **Corrective action:** treat a missing line as `real = 0`:
 `if (empty($product->stock_warehouse[$entrepot_id]->real) || $product->stock_warehouse[$entrepot_id]->real < abs($qty))`.
+**Fix applied (documented fix PR):** `patches/D-01-negative-stock-without-line.patch` removes the `isset()` guard; it is
+applied to the pinned baseline by `scripts/get-dolibarr-src.sh`. UT-29 was flipped first to assert the expected
+behaviour (fails before the patch, passes after). Scope: the white-box gates (unit, mutation, Sonar) run the patched
+source; the API/E2E suites run the unpatched Docker image, so their D-01 tests still document the upstream defect.
+
 **Preventive action:** add state-transition tests (every state incl. NONE) for each stock rule; keep UT-29 and flip
 its assertion when the fix is applied (this is the "documented fix through a PR" candidate — see docs/ci/ci-pipeline.md).
 

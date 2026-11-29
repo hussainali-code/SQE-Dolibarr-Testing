@@ -124,6 +124,15 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 | Failure-and-recovery test | correct state, no duplicates | **2 pass** · 2 xfail (D-12 HTTP 202 on outage, D-13 duplicate on blind retry) |
 | Defects found (API / E2E / perf) | — | D-01 … D-08, D-11 … D-13 ([defect log](docs/defects/defect-log.md), issue bodies in `docs/defects/issues/`) |
 
+## 5c. Building the submission (after the last merge, on `main`)
+
+```bash
+cd scripts/report && npm install && npx playwright install chromium && node build-pdf.js && cd ../..
+python scripts/report/build_zip.py
+# -> build/Project_24I-3029_24I-3073_B.pdf  (all project documents in brief order, evidence links to GitHub)
+# -> build/Project_24I-3029_24I-3073_B.zip  (whole repo incl. .git; no .env / node_modules / build output)
+```
+
 ## 6. Area ownership
 
 | Area (brief §6) | Owner |

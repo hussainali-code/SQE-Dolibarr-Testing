@@ -1,0 +1,8 @@
+Method                           Lines   Line%  Branches   Branch%  Result
+MouvementStock::_create        296/296  100.0%  218/218    100.0%  PASS
+MouvementStock::livraison        3/3    100.0%    1/1      100.0%  PASS
+MouvementStock::reception        3/3    100.0%    1/1      100.0%  PASS
+Product::correct_stock          25/25   100.0%   11/11     100.0%  PASS
+StockMovements::post            19/19   100.0%   26/26     100.0%  PASS
+
+COVERAGE GATE: PASSED

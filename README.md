@@ -109,7 +109,7 @@ python -m pytest tests/team/performance -v                    # stops/pauses the
 
 Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 [mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
-[defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [security](docs/security/security-report.md) · [use cases](docs/use-cases/use-cases.md) · [evidence screenshots](docs/evidence/m1/) · [AI-use record](docs/ai-use-record.md)
+[defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [security](docs/security/security-report.md) · [use cases](docs/use-cases/use-cases.md) · [evidence screenshots](docs/evidence/m1/) · [raw tool reports](docs/evidence/reports/) · [AI-use record](docs/ai-use-record.md)
 
 ## 5b. Results (Member 2)
 

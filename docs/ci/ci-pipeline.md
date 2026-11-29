@@ -30,6 +30,19 @@ No escape hatches: no `continue-on-error`, no `|| true`; `defaults.run.shell: ba
    *(Screenshot this page — it is the evidence that merge is blocked.)*
 5. From now on **work on branches and merge through PRs** (no direct pushes to `main`).
 
+### SonarQube Cloud: why the gate judges *new code* only
+SonarQube Cloud: organization `hussainali-code`, project `hussainali-code_SQE-Dolibarr-Testing` (keys passed in `ci.yml`;
+`sonar-project.properties` keeps `dolibarr-stock` for the local server). The default gate checks **new code**.
+`dolibarr-src/` is git-ignored, so at first SonarQube had no blame dates and treated all ~30k upstream lines as new
+(coverage 2.3 %, duplication 21 % → gate permanently red, whatever we changed). Fix in `ci.yml`:
+1. on `main`, a local, never-pushed commit adds the analysed upstream files dated with the pinned Dolibarr commit
+   (16 Sep 2024), so blame dates are real and only lines changed after the baseline are "new";
+2. `sonar.projectVersion=20.0.0-baseline` starts a fresh new-code period, because issues created by the first
+   (undated) analyses are not re-dated.
+Result: gate green on the unchanged baseline; a PR that changes Dolibarr code (e.g. the D-01 fix) is judged on its own
+lines. Overall upstream values (coverage 2.3 %, 48 vulnerabilities, duplication 21 %) are still reported — see
+docs/static-analysis/sonarqube-report.md.
+
 ## 3. Pull request #A — a PR the pipeline BLOCKED (required)
 
 1. `git checkout -b demo/blocked-weak-test`

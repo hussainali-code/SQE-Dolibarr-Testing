@@ -8,7 +8,8 @@
 | **Runtime** | Docker `dolibarr/dolibarr:20.0.0` + MariaDB 10.11 |
 | **Module / workflows** | Stocks · WF1 Receive stock · WF2 Dispatch stock (shared record: `llx_product_stock.reel` per product × warehouse) |
 | **Test basis** | team: [docs/test-plan/test-basis.md](docs/test-plan/test-basis.md) · code-level refinement (M1): [docs/unit-testing/white-box-test-basis.md](docs/unit-testing/white-box-test-basis.md) |
-| **Test management** | [test plan](docs/test-plan/test-plan.md) · [risk register](docs/risk-register/risk-register.md) · [traceability](docs/test-plan/traceability.md) · [defect log](docs/defects/defect-log.md) |
+| **CI evidence** | blocked PR [#17](https://github.com/hussainali-code/SQE-Dolibarr-Testing/pull/17) (mutation gate) · documented fix PR [#18](https://github.com/hussainali-code/SQE-Dolibarr-Testing/pull/18) (D-01, fails before / passes after) · [ci-pipeline.md](docs/ci/ci-pipeline.md) |
+| **Test management** | [test plan](docs/test-plan/test-plan.md) · [completion report](docs/test-plan/test-completion-report.md) · [weekly reports](docs/weekly-reports/) · [risk register](docs/risk-register/risk-register.md) · [traceability](docs/test-plan/traceability.md) · [defect log](docs/defects/defect-log.md) |
 
 Our own tests live only in `tests/team/` (upstream tests are not used).
 
@@ -92,7 +93,7 @@ python -m pytest tests/team/performance -v                    # stops/pauses the
 
 ```
 
-## 5. Results so far (Member 1)
+## 5. Results (Member 1)
 
 | Gate | Target | Actual |
 |---|---|---|
@@ -100,11 +101,15 @@ python -m pytest tests/team/performance -v                    # stops/pauses the
 | Statement coverage — 5 business-rule methods | 100 % | **100 %** (346/346) |
 | Branch coverage — 5 business-rule methods | 100 % | **100 %** (259/259) |
 | Mutation score (MSI) | ≥ 90 % | **92.3 %** (684/742, 57 equivalent documented) |
-| Defects found by unit tests | — | D-01 (also found by API tests), D-02 pinned, D-03, **D-09**, **D-10** (see defect log) |
+| Defects found by unit tests | — | D-01 (also found by API tests; **fixed** by PR #18), D-02 pinned, D-03, **D-09**, **D-10** (see defect log) |
+| Use cases UC3 / UC4 (Playwright) | every flow automated | **13 / 13** pass |
+| Access matrix (2 roles) | ≥ 4 decisions, ≥ 1 allowed + ≥ 1 denied | **8 / 8** as expected |
+| ZAP passive scan | run during the workflows | 33 tests through ZAP, 14 distinct alerts ([report](tests/team/security/zap-report.html)) |
+| Dependency audit | packages + versions recorded | 26 checked, 55 advisories in 7 ([security report](docs/security/security-report.md)) |
 
 Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 [mutation analysis](docs/mutation/mutation-analysis.md) · [CC by hand](docs/static-analysis/cyclomatic-complexity.md) ·
-[defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [AI-use record](docs/ai-use-record.md)
+[defects](docs/defects/defects-found-by-unit-tests.md) · [CI](docs/ci/ci-pipeline.md) · [security](docs/security/security-report.md) · [use cases](docs/use-cases/use-cases.md) · [evidence screenshots](docs/evidence/m1/) · [AI-use record](docs/ai-use-record.md)
 
 ## 6. Area ownership
 
@@ -116,7 +121,7 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 | (3b) Use cases UC-01, UC-02 + their Playwright tests · Usability/accessibility (Lighthouse, axe) · Performance & recovery (k6) | 24i-3073 |
 | Test management (plan, estimates, risk register, traceability, defects/RCA/Pareto, weekly reports, completion report) | both |
 
-*(Area-3 split proposed by 24i-3029 — confirm with 24i-3073.)*
+Area-3 split agreed on 27 Nov 2026 (security handed over by 24i-3073, see `docs/security/security-report.md` §7).
 
 ## 7. Repository layout
 
@@ -129,3 +134,19 @@ tests/team/{api,data-generator,e2e,accessibility,security,performance}/
 docs/                             test basis, plan, risk register, reports, defects, AI-use record
 infection.json5                   generated — edit tests/team/mutation/generate-infection-config.php
 ```
+
+## 8. Tool versions (used for the reported results)
+
+| Area | Tool | Version |
+|---|---|---|
+| System under test | Dolibarr (Docker `dolibarr/dolibarr:20.0.0`), MariaDB | 20.0.0 (PHP 8.2.7, Apache 2.4.59) · 10.11 |
+| Unit / coverage | PHP CLI · PHPUnit · Xdebug (path coverage) | 8.2.x (local 8.2.36, CI 8.2 via setup-php; `composer.json` platform 8.2.7) · 11.5.58 · 3.5.3 |
+| Mutation | Infection | 0.29.14 |
+| Static analysis | SonarQube Community Build (local) · SonarScanner CLI · SonarQube Cloud (CI, `sonarqube-scan-action@v6`) | 26.11.0.134175 · 8.1.0.6389 · – |
+| API tests / generator | Python · pytest · requests | 3.x (local 3.15.2) · ≥ 8 · ≥ 2.31 |
+| Browser tests | Playwright (Chromium) · @axe-core/playwright · Node.js | 1.65.1 · 4.14.1 · 26.0.0 (local) |
+| Security | OWASP ZAP (Docker `ghcr.io/zaproxy/zaproxy:stable`) · OSV API (dependency audit) · pip-audit · npm audit | 2.17.0 · – · 2.10.1 · bundled with npm |
+| Performance | Grafana k6 OSS (Docker `grafana/k6:2.4.0`) | 2.4.0 |
+| CI | GitHub Actions (`ubuntu-latest`) | – |
+| Containers | Docker | 29.9.3 (24i-3029) |
+

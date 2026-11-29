@@ -73,7 +73,7 @@ Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **KB
 | ID | Criterion | Target | Tied to risk |
 |---|---|---|---|
 | EC-1 | Statement **and** branch coverage of business-rule functions in `product/stock/class` | 100 % (uncovered lines justified) | R01, R02 |
-| EC-2 | Infection mutation score (MSI) on the business-rule module | ≥ 80 % | R01, R02 |
+| EC-2 | Infection mutation score (MSI) on the business-rule module | ≥ 90 % (v1.1; was 80 %) | R01, R02 |
 | EC-3 | `POST /stockmovements` p95 response time at 5 concurrent users, unexpected failure rate | p95 ≤ 500 ms and < 1 % failures | R08 |
 | EC-4 | Open **Critical** defects against BR-2 / BR-3 (negative stock) | 0 | R01 |
 | EC-5 | Requirements coverage: FRs with at least one executed test | 9 / 9 = 100 % | all |
@@ -106,7 +106,7 @@ Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **KB
 | Performance + recovery | 2 | 4 | 8 | 4.3 | |
 | Test management docs | 3 | 6 | 10 | 6.2 | |
 
-*Actual effort is filled in from the weekly reports; the difference is discussed in the completion report.*
+*Actual effort is filled in from the weekly reports ([week-1](../weekly-reports/week-1.md), [week-2](../weekly-reports/week-2.md)); the difference is discussed in the [completion report](test-completion-report.md).*
 
 ## 11. Risks
 
@@ -117,3 +117,4 @@ See [risk-register.md](../risk-register/risk-register.md). Highest risks (R01, R
 | Date | Change |
 |---|---|
 | 2026-11-27 | v1.0 — first version; dispatch modelled as negative `qty` (verified against source), automated setup script added |
+| 2026-11-29 | v1.1 — EC-2 raised to ≥ 90 % to match the CI gate (achieved 92 %; the blocked PR #17 dropped to 71 %, so 80 % would not catch a weakened suite); area 3 split recorded (M1: UC3/UC4 + security, M2: UC1/UC2 + usability/accessibility + performance); D-01 fixed via patch (PR #18); weekly reports and completion report added |

@@ -132,10 +132,29 @@ D-12: with the DB stopped the API returns **202** and an HTML maintenance page (
 
 See `docs/security/security-report.md` §3–§6.
 
-## Pareto (update at the end)
+## Pareto analysis (final, 15 defects)
 
-| Category | Count | Cumulative % |
-|---|---|---|
+Categories merged so each defect counts once (M1's and M2's sub-categories folded together).
+
+| Category | Defects | Count | % | Cumulative % |
+|---|---|---|---|---|
+| API contract | D-03, D-10, D-12, D-13 | 4 | 26.7 | 26.7 |
+| Code logic | D-01, D-09, D-11 | 3 | 20.0 | 46.7 |
+| Security | D-04, D-14, D-15 | 3 | 20.0 | 66.7 |
+| Input validation | D-05, D-06 | 2 | 13.3 | **80.0** |
+| UI / accessibility & usability | D-07, D-08 | 2 | 13.3 | 93.3 |
+| Permissions | D-02 | 1 | 6.7 | 100.0 |
+
+![Pareto chart of defects by category](img/pareto.svg)
+
+**Reading:** four categories (API contract, code logic, security, input validation) hold 80 % of the defects; all four sit
+on the API / business-rule layer behind `POST /stockmovements`. Severity changes the priority inside that 80 %: both
+Critical defects are *code logic* (D-01 negative stock, D-11 lost update), so code logic is fixed first even though API
+contract has the most defects. Preventive action for the biggest group: a contract test per status code and an
+explicit validation layer in the API: D-03, D-05 and D-06 share one root cause — the API passes raw input to `_create()`
+and maps every failure to 503 — and D-10 / D-12 show that the documented contract was never checked against the code.
+
+---|---|---|
 | Input validation | 2 (D-05, D-06) | |
 | API contract | 3 (D-03, D-12, D-13) | |
 | Security | 3 (D-04, D-14, D-15) | |

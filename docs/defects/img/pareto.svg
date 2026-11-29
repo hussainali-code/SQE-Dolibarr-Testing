@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="Helvetica, Arial, sans-serif">
+<rect width="760" height="420" fill="#ffffff"/>
+<text x="60" y="28" font-size="17" font-weight="bold" fill="#191919">Defects by category (Pareto), 15 defects</text>
+<text x="60" y="50" font-size="12.5" fill="#666666">Bars: number of defects. Under each bar: cumulative share. The first 4 categories hold 80 %.</text>
+<line x1="60" x2="740" y1="310.0" y2="310.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="314.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="740" y1="262.0" y2="262.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="266.0" font-size="11" fill="#666666" text-anchor="end">1</text>
+<line x1="60" x2="740" y1="214.0" y2="214.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="218.0" font-size="11" fill="#666666" text-anchor="end">2</text>
+<line x1="60" x2="740" y1="166.0" y2="166.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="170.0" font-size="11" fill="#666666" text-anchor="end">3</text>
+<line x1="60" x2="740" y1="118.0" y2="118.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="122.0" font-size="11" fill="#666666" text-anchor="end">4</text>
+<line x1="60" x2="740" y1="70.0" y2="70.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="50" y="74.0" font-size="11" fill="#666666" text-anchor="end">5</text>
+<path d="M88.3,310.0 V122.0 Q88.3,118.0 92.3,118.0 H141.0 Q145.0,118.0 145.0,122.0 V310.0 Z" fill="#257de0"><title>API contract: 4 (D-03 D-10 D-12 D-13); cumulative 4/15 = 26.7 %</title></path>
+<text x="116.7" y="110.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">4</text>
+<text x="116.7" y="330.0" font-size="12" fill="#191919" text-anchor="middle">API contract</text>
+<text x="116.7" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-03 D-10 D-12 D-13</text>
+<text x="116.7" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 27 %</text>
+<path d="M201.7,310.0 V170.0 Q201.7,166.0 205.7,166.0 H254.3 Q258.3,166.0 258.3,170.0 V310.0 Z" fill="#257de0"><title>Code logic: 3 (D-01 D-09 D-11); cumulative 7/15 = 46.7 %</title></path>
+<text x="230.0" y="158.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">3</text>
+<text x="230.0" y="330.0" font-size="12" fill="#191919" text-anchor="middle">Code logic</text>
+<text x="230.0" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-01 D-09 D-11</text>
+<text x="230.0" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 47 %</text>
+<path d="M315.0,310.0 V170.0 Q315.0,166.0 319.0,166.0 H367.7 Q371.7,166.0 371.7,170.0 V310.0 Z" fill="#257de0"><title>Security: 3 (D-04 D-14 D-15); cumulative 10/15 = 66.7 %</title></path>
+<text x="343.3" y="158.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">3</text>
+<text x="343.3" y="330.0" font-size="12" fill="#191919" text-anchor="middle">Security</text>
+<text x="343.3" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-04 D-14 D-15</text>
+<text x="343.3" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 67 %</text>
+<path d="M428.3,310.0 V218.0 Q428.3,214.0 432.3,214.0 H481.0 Q485.0,214.0 485.0,218.0 V310.0 Z" fill="#257de0"><title>Input validation: 2 (D-05 D-06); cumulative 12/15 = 80.0 %</title></path>
+<text x="456.7" y="206.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">2</text>
+<text x="456.7" y="330.0" font-size="12" fill="#191919" text-anchor="middle">Input validation</text>
+<text x="456.7" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-05 D-06</text>
+<text x="456.7" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 80 %</text>
+<path d="M541.7,310.0 V218.0 Q541.7,214.0 545.7,214.0 H594.3 Q598.3,214.0 598.3,218.0 V310.0 Z" fill="#257de0"><title>UI / accessibility: 2 (D-07 D-08); cumulative 14/15 = 93.3 %</title></path>
+<text x="570.0" y="206.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">2</text>
+<text x="570.0" y="330.0" font-size="12" fill="#191919" text-anchor="middle">UI / accessibility</text>
+<text x="570.0" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-07 D-08</text>
+<text x="570.0" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 93 %</text>
+<path d="M655.0,310.0 V266.0 Q655.0,262.0 659.0,262.0 H707.7 Q711.7,262.0 711.7,266.0 V310.0 Z" fill="#257de0"><title>Permissions: 1 (D-02); cumulative 15/15 = 100.0 %</title></path>
+<text x="683.3" y="254.0" font-size="13" font-weight="bold" fill="#191919" text-anchor="middle">1</text>
+<text x="683.3" y="330.0" font-size="12" fill="#191919" text-anchor="middle">Permissions</text>
+<text x="683.3" y="347.0" font-size="10.5" fill="#666666" text-anchor="middle">D-02</text>
+<text x="683.3" y="366.0" font-size="11.5" fill="#666666" text-anchor="middle">cum. 100 %</text>
+<line x1="60" x2="740" y1="310" y2="310" stroke="#666666" stroke-width="1"/>
+</svg>

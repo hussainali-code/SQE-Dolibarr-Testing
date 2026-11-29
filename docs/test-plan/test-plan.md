@@ -106,7 +106,22 @@ Synthetic only. `scripts/seed.sh` creates warehouse **WH-TEST** and product **SQ
 | Performance + recovery | 2 | 4 | 8 | 4.3 | |
 | Test management docs | 3 | 6 | 10 | 6.2 | |
 
-*Actual effort is filled in from the weekly reports ([week-1](../weekly-reports/week-1.md), [week-2](../weekly-reports/week-2.md)); the difference is discussed in the [completion report](test-completion-report.md).*
+**Estimate vs actual effort.** Actual hours were recorded per member in the weekly reports
+([week-1](../weekly-reports/week-1.md) §5, [week-2](../weekly-reports/week-2.md) §4), not per row above, so the comparison is
+made per member: each member's PERT is the sum of the rows of the areas they own (UC + Playwright split in half, test
+management docs split in half).
+
+| Member | Areas owned (rows above) | PERT (h) | Actual week 1 (h) | Actual week 2 (h) | Actual total (h) | Variance |
+|---|---|---|---|---|---|---|
+| 24i-3029 | static analysis, unit tests, mutation, CI, ½ use cases + E2E, security, ½ test management | 33.4 | 3 | 8 | 11 | −22.4 h (−67 %) |
+| 24i-3073 | environment, OpenAPI + generator, API tests, ½ use cases + E2E, accessibility, performance, ½ test management | 32.1 | 5 | 5 | 10 | −22.1 h (−69 %) |
+| **Total** | | **65.5** | 8 | 13 | **21** | **−44.5 h (−68 %)** |
+
+Actual effort is about one third of the estimate. The estimate assumed we would write every script, test and document
+by hand; in practice generative AI drafted much of the code and the first versions of the documents (disclosed in the
+[AI-use record](../ai-use-record.md)), and our hours went into running the tools, reviewing and correcting the output,
+and capturing the evidence. The estimate is therefore kept as the plan baseline and the variance is explained in the
+[completion report](test-completion-report.md) §4.
 
 ## 11. Risks
 

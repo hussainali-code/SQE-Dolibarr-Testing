@@ -1,7 +1,7 @@
 # Test completion report — Dolibarr 20.0.0 Stock module
 
-**Group:** 24i-3029 (M1) & 24i-3073 (M2) · Section B · **Draft of 29 Nov 2026** (M1; performance rows by M2 from the official k6 runs) — the Lighthouse rows (§1, §6) come
-from M2's own Lighthouse runs (27 Nov); both review the decision (§7).
+**Group:** 24i-3029 (M1) & 24i-3073 (M2) · Section B · **Final, 29 Nov 2026** (drafted by M1; performance rows by M2 from the official k6 runs) — the Lighthouse rows (§1, §6) come
+from M2's own Lighthouse runs (27 Nov); decision (§7) reviewed and agreed by both members.
 System under test: Dolibarr 20.0.0, upstream https://github.com/Dolibarr/dolibarr (GPL-3.0-or-later), baseline commit
 `697bf01970740a3339cd99cf055b4428fc5e051c`. Workflows: WF1 *Receive stock*, WF2 *Dispatch stock*
 (shared record: `llx_product_stock.reel`). Test basis: [test-basis.md](test-basis.md). Plan: [test-plan.md](test-plan.md).
@@ -51,6 +51,7 @@ System under test: Dolibarr 20.0.0, upstream https://github.com/Dolibarr/dolibar
 - **SonarQube gate** judges new code only (upstream baseline dated 16 Sep 2024 in CI); overall upstream values are reported, not gated.
 - **EC-2** raised from 80 % (plan v1.0) to 90 % (CI gate), because the achieved 92 % showed 80 % would not detect a weakened suite (PR #17 fell to 71 %).
 - **Schedule:** unit, mutation and CI were done in week 1 instead of weeks 2–3; performance and Lighthouse slipped to week 2.
+- **Effort:** 21 h actual against a PERT estimate of 65.5 h (−68 %; 24i-3029: 11 h vs 33.4 h, 24i-3073: 10 h vs 32.1 h). The estimate assumed fully manual work; AI-drafted code and documents (AI-use record) cut writing time, while running tools, reviewing output and capturing evidence took the remaining hours. Details: [test plan §10](test-plan.md).
 
 ## 5. Open defects
 

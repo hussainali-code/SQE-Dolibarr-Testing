@@ -74,3 +74,27 @@ The dependency that fails is the database container.
 **Conclusion:** Dolibarr uses a database transaction for the stock movement, which protects against partial writes across the affected tables. However, a client cannot always tell from the API response whether a write happened. During a database outage, the API returns HTTP 202 instead of 503. Also, a write can commit after the client has timed out. Since the API does not provide an idempotency key, a blind retry can create a duplicate stock movement. A safer client should read back the movement state before retrying.
 
 Overall, the application performs well in response time and unexpected request failures under both workloads. However, the 5-user tests reveal a serious concurrency problem that causes lost stock updates. The recovery tests also identify problems with outage responses and duplicate requests. These issues should be addressed before the stock movement API is considered reliable under concurrent use and failure conditions.
+
+## Screenshots (k6 runs and recovery)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**16 — k6 1 VU run 1**
+
+![k6 1 VU run 1](../evidence/m2/screenshots/16-k6-1vu-run1.png)
+
+**17 — k6 1 VU run 2**
+
+![k6 1 VU run 2](../evidence/m2/screenshots/17-k6-1vu-run2.png)
+
+**18 — k6 5 VU run 1 (lost writes detected, D-11)**
+
+![k6 5 VU run 1 (lost writes detected, D-11)](../evidence/m2/screenshots/18-k6-5vu-run1.png)
+
+**19 — k6 5 VU run 2 (lost writes detected, D-11)**
+
+![k6 5 VU run 2 (lost writes detected, D-11)](../evidence/m2/screenshots/19-k6-5vu-run2.png)
+
+**20 — Failure-and-recovery tests: 2 passed, 2 xfailed (D-12, D-13)**
+
+![Failure-and-recovery tests: 2 passed, 2 xfailed (D-12, D-13)](../evidence/m2/screenshots/20-recovery-tests.png)

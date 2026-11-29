@@ -158,3 +158,17 @@ Transfer form (`product.php?id=<id>&action=transfert`, button **Transfer stock**
 |---|---|---|---|---|
 | UC4-E1 | 1 | Opens the *Stock* tab of a **product id that does not exist** | No stock data shown, an error / empty page instead of another product's data | E2E-UC4-E1 |
 | UC4-E2 | 2 | Filters by a product ref that matches nothing | "No record found"; no rows | E2E-UC4-E2 |
+
+## Screenshots (UC1 / UC2 automation)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**23b — Playwright report 29 Nov: UC1 / UC2 with the new data (30 / 12 / 18 / 19)**
+
+![Playwright report 29 Nov: UC1 / UC2 with the new data (30 / 12 / 18 / 19)](../evidence/m2/screenshots/23b-playwright-report-uc1-uc2.png)
+
+**12 — E2E-UC1-KB: focus order id_entrepot > mouvement > nbpiece > unitprice > label > inventorycode > save**
+
+![E2E-UC1-KB: focus order id_entrepot > mouvement > nbpiece > unitprice > label > inventorycode > save](../evidence/m2/screenshots/12-keyboard-focus-order.png)
+
+Also: [23a Playwright report 29 Nov: 35 tests, 34 passed, AXE-01 the expected before-fix failure](../evidence/m2/screenshots/23a-playwright-report-new-data.png) · [11b Playwright report before the a11y fix: UC1 / UC2 flows (old example data)](../evidence/m2/screenshots/11b-playwright-report-before-fix-uc.png)

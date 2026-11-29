@@ -118,3 +118,25 @@ See [risk-register.md](../risk-register/risk-register.md). Highest risks (R01, R
 |---|---|
 | 2026-11-27 | v1.0 — first version; dispatch modelled as negative `qty` (verified against source), automated setup script added |
 | 2026-11-29 | v1.1 — EC-2 raised to ≥ 90 % to match the CI gate (achieved 92 %; the blocked PR #17 dropped to 71 %, so 80 % would not catch a weakened suite); area 3 split recorded (M1: UC3/UC4 + security, M2: UC1/UC2 + usability/accessibility + performance); D-01 fixed via patch (PR #18); weekly reports and completion report added |
+
+## Environment evidence (screenshots)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**04 — Setup > Modules: Products and Stocks enabled**
+
+![Setup > Modules: Products and Stocks enabled](../evidence/m2/screenshots/04-modules-products-stocks.png)
+
+**05 — Setup > Modules: REST API enabled**
+
+![Setup > Modules: REST API enabled](../evidence/m2/screenshots/05-module-api-enabled.png)
+
+**06 — Stock setup: negative stock not allowed (BR-2 configuration)**
+
+![Stock setup: negative stock not allowed (BR-2 configuration)](../evidence/m2/screenshots/06-negative-stock-disabled.png)
+
+**22 — seed.sh with the new test product SQE-CBL-05 (USB-C cable 2 m)**
+
+![seed.sh with the new test product SQE-CBL-05 (USB-C cable 2 m)](../evidence/m2/screenshots/22-seed-new-product.png)
+
+Also: [01 scripts/setup.sh: modules enabled, negative stock off, API keys, operator user](../evidence/m2/screenshots/01-setup-script.png) · [02 scripts/seed.sh first run (27 Nov, before the test data was changed)](../evidence/m2/screenshots/02-seed-script-first-run.png) · [21 reset.sh + setup.sh on branch m2/completion (29 Nov)](../evidence/m2/screenshots/21-reset-setup-new-data.png) · [03 Dolibarr product Stock tab (shared record: stock per warehouse)](../evidence/m2/screenshots/03-product-stock-tab.png)

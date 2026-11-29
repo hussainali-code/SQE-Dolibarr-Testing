@@ -126,7 +126,7 @@ Environment for all: Dolibarr 20.0.0 Docker image, baseline `697bf019`, MariaDB 
 
 ## D-12 / D-13 — Outage and retry behaviour
 
-D-12: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). D-13: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
+D-12: with the DB stopped the API returns **202** and an HTML maintenance page (REC-01b). Cause: `dol_print_error()` sets `http_response_code(202)` on purpose (`core/lib/functions.lib.php:5931`). D-13: with the DB frozen the client times out, the write commits later, and a blind retry creates a second movement (REC-02b). Corrective: return 503 with JSON on DB failure; accept an idempotency key (e.g. `movementcode`) and reject duplicates. Details: `docs/performance/performance-report.md`.
 
 ## D-14 / D-15 — Security findings
 

@@ -86,10 +86,13 @@ SonarQube's PHP *Cyclomatic Complexity* counts +1 for the function, +1 per `if`,
 | Measure | Value |
 |---|---|
 | Hand-calculated V(G) | 12 |
-| SonarQube "Cyclomatic Complexity" for `post()` | **← fill in from your SonarQube run (Measures → Complexity, or the file view)** |
-| SonarQube "Cognitive Complexity" for `post()` | ← fill in (different metric: penalises nesting, ignores `&&` sequences differently) |
+| SonarQube "Cyclomatic Complexity" | **27** for the whole file `api_stockmovements.class.php` (SonarQube Community shows it per file, not per function — screenshot 11) |
+| SonarQube "Cognitive Complexity" | **31** for the same file (different metric: penalises nesting, counts a sequence of `&&` once) |
 
-Explain any difference (e.g. `throw` statements are not counted; Sonar counts per function, not per CFG node).
+**Difference.** SonarQube does not list a value for `post()` alone, so the comparison is at file level: the file also
+holds the constructor, `get()`, `index()`, `put()`, `delete()`, `_cleanObjectDatas()` and `_validate()`, and `post()`
+(12) plus those methods make up the 27. `throw` statements add no decision in either count. Details:
+[sonarqube-report.md](sonarqube-report.md#comparison-with-the-hand-calculation).
 
 **Basis paths (12 independent paths) → tests:** 403 (UT-110) · qty 0 (UT-112) · type 1 & qty≥0 (UT-115) ·
 type 1 & qty<0 (UT-116) · type 2 & qty≥0 (UT-117) · type 2 & qty<0 (UT-118) · dluo set / dlc set (UT-164) ·

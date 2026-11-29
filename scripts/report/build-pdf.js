@@ -32,10 +32,11 @@ const PARTS = [
   ['14. Defensive security', 'docs/security/security-report.md'],
   ['15. Performance and recovery', 'docs/performance/performance-report.md'],
   ['16. Defects, root cause analysis and Pareto', 'docs/defects/defect-log.md'],
-  ['17. Weekly report — week 1', 'docs/weekly-reports/week-1.md'],
-  ['18. Weekly report — week 2', 'docs/weekly-reports/week-2.md'],
-  ['19. Test completion report and release decision', 'docs/test-plan/test-completion-report.md'],
-  ['20. AI-use record', 'docs/ai-use-record.md'],
+  ['17. Defects found by white-box testing (D-09, D-10) and RCA', 'docs/defects/defects-found-by-unit-tests.md'],
+  ['18. Weekly report — week 1', 'docs/weekly-reports/week-1.md'],
+  ['19. Weekly report — week 2', 'docs/weekly-reports/week-2.md'],
+  ['20. Test completion report and release decision', 'docs/test-plan/test-completion-report.md'],
+  ['21. AI-use record', 'docs/ai-use-record.md'],
 ];
 
 function rewrite(html, docPath) {
@@ -51,6 +52,7 @@ function rewrite(html, docPath) {
   });
   // relative links: point at the file on GitHub
   html = html.replace(/<a href="([^"#:][^"]*)"/g, (m, href) => {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return m;   // external link (https:, mailto:)
     const [p, frag] = href.split('#');
     const abs = path.resolve(dir, decodeURI(p));
     if (!abs.startsWith(ROOT)) return m;
@@ -70,7 +72,7 @@ function cover() {
       <tr><th>Repository</th><td><a href="${REPO}">${REPO}</a></td></tr>
       <tr><th>Upstream</th><td>https://github.com/Dolibarr/dolibarr · GPL-3.0-or-later · baseline <code>697bf01970740a3339cd99cf055b4428fc5e051c</code> (tag 20.0.0)</td></tr>
       <tr><th>Blocked PR / documented fix</th><td><a href="${REPO}/pull/17">PR #17</a> (blocked by the gate) · <a href="${REPO}/pull/18">PR #18</a> (fix of D-01, fails before / passes after)</td></tr>
-      <tr><th>Release decision</th><td><b>HOLD</b> — see section 19</td></tr>
+      <tr><th>Release decision</th><td><b>HOLD</b> — see section 20</td></tr>
     </table>
     <h3>Area ownership</h3>
     <table>
@@ -97,10 +99,10 @@ function cover() {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     body{font-family:"Segoe UI",Arial,sans-serif;font-size:10.5px;line-height:1.45;color:#111;margin:0}
     section{page-break-before:always} section:first-child{page-break-before:auto}
-    .cover h1{font-size:24px;margin-top:120px} .cover h2{font-size:15px;font-weight:500;color:#333}
-    .part{font-size:11px;color:#555;border-bottom:2px solid #333;padding-bottom:3px;margin-bottom:10px;font-weight:600}
+    .cover h1{font-size:24px;margin-top:120px} .cover h2{font-size:15px;font-weight:500;color:#000}
+    .part{font-size:11px;color:#000;border-bottom:2px solid #000;padding-bottom:3px;margin-bottom:10px;font-weight:600}
     .part span{float:right;font-weight:400;font-family:Consolas,monospace}
-    h1{font-size:18px} h2{font-size:14px;margin-top:16px} h3{font-size:12px}
+    h1,h2,h3,h4,h5,h6{color:#000} h1{font-size:18px} h2{font-size:14px;margin-top:16px} h3{font-size:12px}
     table{border-collapse:collapse;width:100%;margin:6px 0;font-size:9.5px;page-break-inside:auto}
     th,td{border:1px solid #bbb;padding:3px 5px;vertical-align:top;text-align:left} th{background:#eee}
     tr{page-break-inside:avoid}

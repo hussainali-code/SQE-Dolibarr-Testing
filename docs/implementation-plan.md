@@ -15,22 +15,24 @@ Legend: ✅ done · 🟡 partly · ⬜ to do · 👤 must be done by the person 
 
 | Component (marks) | Owner | Status | What is left |
 |---|---|---|---|
-| System and scope (5) | both | ✅ | – (check: section sheet registration done) |
-| Static analysis (5) | M1 | ✅ | M1 rephrases the interpretation in own words |
-| Test plan, estimation, traceability (7) | both | 🟡 | actual effort, EC-2 threshold, final traceability status |
-| Risk register, exit criteria (5) | both | 🟡 | residual risk per risk |
+| System and scope (5) | both | ✅ | – |
+| Static analysis (5) | M1 | ✅ | – |
+| Test plan, estimation, traceability (7) | both | 🟡 | 👤 **actual effort** (test plan §10, weekly reports §4/§5) |
+| Risk register, exit criteria (5) | both | ✅ | residual risk per risk added (M2) |
 | White-box unit testing (16) | M1 | ✅ | viva drill |
 | API and integration (10) | M2 | ✅ | viva drill |
-| Automated test data generation (7) | M2 | 🟡 | committed "change two constraints → regenerate → diff" evidence |
+| Automated test data generation (7) | M2 | ✅ | drill evidence in `docs/evidence/m2/generator-drill/` |
 | Use case specification (3) | both | ✅ | UC1–UC2 (M2), UC3–UC4 (M1) |
-| Use case test automation (6) | both | ✅ | UC1–UC4 green in CI; stabilise flaky E2E-UC1-KB (M2) |
-| Mutation and CI (8) | M1 | ✅ | blocked PR #17, fix PR #18 done |
-| Usability and accessibility (5) | M2 | 🟡 | **Lighthouse before/after numbers** still "(fill in)" |
-| Defensive security (6) | M1 | ✅ | after PR #21 merges |
-| Performance and recovery (5) | M2 | 🟡 | **4 official k6 runs** — results table empty |
-| Defects and RCA (7) | both | 🟡 | issue bodies empty (15 issues), Pareto %, final statuses |
-| Monitoring and completion report (5) | both | ⬜ | **weekly reports, GQM, completion report, release/hold** |
-| Viva, live task, AI-use record (20) | each | 🟡 | AI-record "(fill in)" cells, prompts folder, rehearsal |
+| Use case test automation (6) | both | ✅ | UC1–UC4 green in CI; E2E-UC1-KB stabilised |
+| Mutation and CI (8) | M1 | ✅ | blocked PR #17, fix PR #18 |
+| Usability and accessibility (5) | M2 | ✅ | Lighthouse S1 75 → 79 |
+| Defensive security (6) | M1 | ✅ | – |
+| Performance and recovery (5) | M2 | ✅ | 4 official k6 runs (p95 31–36 ms) |
+| Defects and RCA (7) | both | ✅ | issue bodies #1–#13 posted; Pareto final |
+| Monitoring and completion report (5) | both | ✅ | weekly reports, GQM, completion report (HOLD) |
+| Viva, live task, AI-use record (20) | each | 🟡 | 👤 AI rows 13 (M1) and 14 (M2); rehearsal |
+
+*Status of 29 Nov 2026 after PR #25. Remaining: PDF report and ZIP (S-8, S-9).*
 
 ---
 

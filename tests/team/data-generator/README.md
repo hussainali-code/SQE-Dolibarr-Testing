@@ -37,3 +37,17 @@ One command does all the steps below and saves the evidence: `bash tests/team/da
    - `~` lines = case whose value/expectation changed (e.g. `qty.BVA.max+1: 1000000 → 501`), `+`/`−` = cases added/removed.
 5. Run `python -m pytest` and explain which tests now fail and why: e.g. Dolibarr accepts `qty: 501` and a 101-character label, so those cases still do not get the 400 the new spec asks for.
 6. Revert with `git checkout tests/team/data-generator/`.
+
+## Screenshots (generator and API tests)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../../../docs/evidence/m2/screenshots/README.md).
+
+**07 — generator.py: 89 input cases + 3 business-rule cases, BVA values per input**
+
+![generator.py: 89 input cases + 3 business-rule cases, BVA values per input](../../../docs/evidence/m2/screenshots/07-generator-output.png)
+
+**09c — API suite summary: 86 passed, 31 xfailed**
+
+![API suite summary: 86 passed, 31 xfailed](../../../docs/evidence/m2/screenshots/09c-api-tests-summary.png)
+
+Also: [08a python -m pytest: API suite collected 117 items, XFAIL reasons linked to defects](../../../docs/evidence/m2/screenshots/08a-api-tests-run.png) · [08b API suite, continued](../../../docs/evidence/m2/screenshots/08b-api-tests-run-part2.png)

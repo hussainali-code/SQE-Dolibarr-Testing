@@ -30,3 +30,15 @@ Script: `bash tests/team/data-generator/spec-change-drill.sh`. It edits the spec
 ## What to predict in the viva
 
 If the spec tightens a limit that Dolibarr does not enforce itself, the new invalid cases fail the contract check (they are accepted with 200). The API gate stays green only because those cases are known deviations (`xfail`, strict). A limit that Dolibarr *does* enforce would turn the cases into real passes. If the spec loosened a limit beyond what the database allows (e.g. label > 255), new valid cases would fail with 503, and that would turn the gate red.
+
+## Screenshots of the drill
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../screenshots/README.md).
+
+**09a — Generator drill: qty +-500 and label 100 in the spec, regenerate, --diff shows 12 changed cases**
+
+![Generator drill: qty +-500 and label 100 in the spec, regenerate, --diff shows 12 changed cases](../screenshots/09a-spec-change-diff.png)
+
+**09b — Generator drill: API tests on the regenerated data**
+
+![Generator drill: API tests on the regenerated data](../screenshots/09b-spec-change-pytest.png)

@@ -54,3 +54,23 @@ Lighthouse 13.5.0, desktop, Chrome DevTools, logged in as `admin`, run by 24i-30
 Reports: axe [`docs/evidence/m2/axe/`](../evidence/m2/axe/) (`axe-correct-stock-form-before.json` → `…-after.json`), Lighthouse [`S1-correct-stock-before.html`](../evidence/m2/lighthouse/S1-correct-stock-before.html) → [`S1-correct-stock-after.html`](../evidence/m2/lighthouse/S1-correct-stock-after.html), Playwright HTML report (CI artifact `playwright-report`).
 
 **Interpretation:** the fix removes the only critical issue (unlabelled inputs) — axe critical 1 → 0, Lighthouse Accessibility 75 → 79 and its `label` audit turns green. The remaining issues are theme-wide (colour contrast, icon links, menu list markup, landmarks) and appear on every Dolibarr page, so they need a theme change rather than a fix to this screen. SEO 58 is expected for a back-office page marked `noindex`.
+
+## Screenshots (before / after)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**13 — Lighthouse on the Correct stock form before the fix (Accessibility 75)**
+
+![Lighthouse on the Correct stock form before the fix (Accessibility 75)](../evidence/m2/screenshots/13-lighthouse-before.png)
+
+**15 — Lighthouse after the fix (Accessibility 79)**
+
+![Lighthouse after the fix (Accessibility 79)](../evidence/m2/screenshots/15-lighthouse-after.png)
+
+**11a — Playwright report before the a11y fix: AXE-01 fails (critical label issue), access matrix passes**
+
+![Playwright report before the a11y fix: AXE-01 fails (critical label issue), access matrix passes](../evidence/m2/screenshots/11a-playwright-report-before-fix.png)
+
+**14 — After a11y-fix.sh: axe without the critical label issue, 22 Playwright tests passed**
+
+![After a11y-fix.sh: axe without the critical label issue, 22 Playwright tests passed](../evidence/m2/screenshots/14-a11y-fix-after-run.png)

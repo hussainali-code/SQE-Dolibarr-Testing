@@ -173,3 +173,10 @@ and maps every failure to 503 — and D-10 / D-12 show that the documented contr
 Full description, reproduction steps, root cause and fix: [defects-found-by-unit-tests.md](defects-found-by-unit-tests.md).
 The unit tests also confirm D-01 (UT-29, UT-27), D-02 (UT-172) and D-03 (UT-112, UT-120) at code level.
 
+## Screenshot: issue body on GitHub (M2)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**25 — GitHub issue #9 (D-11) with steps, expected/actual and 5 Whys**
+
+![GitHub issue #9 (D-11) with steps, expected/actual and 5 Whys](../evidence/m2/screenshots/25-issue-9-D-11-body.png)

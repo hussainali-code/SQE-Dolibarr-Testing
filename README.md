@@ -123,6 +123,7 @@ Details: [unit-test report](docs/unit-testing/unit-test-report.md) ·
 | k6 `POST /stockmovements` (EC-3) | p95 ≤ 500 ms, < 1 % failures | p95 **31–36 ms**, **0 %** in 4 runs; integrity: **175 / 173 lost writes at 5 users** (D-11) ([report](docs/performance/performance-report.md)) |
 | Failure-and-recovery test | correct state, no duplicates | **2 pass** · 2 xfail (D-12 HTTP 202 on outage, D-13 duplicate on blind retry) |
 | Defects found (API / E2E / perf) | — | D-01 … D-08, D-11 … D-13 ([defect log](docs/defects/defect-log.md), issue bodies in `docs/defects/issues/`) |
+| Screenshot evidence (M2) | taken personally | 25 evidence items, 54 files — [index](docs/evidence/m2/screenshots/README.md) |
 
 ## 5c. Building the submission (after the last merge, on `main`)
 

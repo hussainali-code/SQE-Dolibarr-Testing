@@ -97,3 +97,13 @@ The build should **not be released** for the two workflows in its upstream form:
 
 Release would be reconsidered when: the D-01 patch is shipped, D-11 is fixed and verified by the concurrency test, and
 the k6 integrity check reports 0 lost writes in two comparable 5-user runs. EC-1 is met (100 % / 100 %), so the remaining blockers are defects and measurements, not missing tests.
+
+## CI evidence (M2 screenshots)
+
+Taken by 24i-3073; full index: [docs/evidence/m2/screenshots](../evidence/m2/screenshots/README.md).
+
+**24 — CI after merging PR #24 (m2/completion): all jobs and the quality gate green**
+
+![CI after merging PR #24 (m2/completion): all jobs and the quality gate green](../evidence/m2/screenshots/24-ci-green-pr24-merged.png)
+
+Also: [10 CI run #8: API and Playwright E2E jobs green (M1 jobs still being fixed at that time)](../evidence/m2/screenshots/10-ci-run-api-e2e-green.png)
